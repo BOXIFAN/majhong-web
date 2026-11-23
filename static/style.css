@@ -2295,17 +2295,8 @@ select:focus {
   stroke-width: 2.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 800;
-  stroke-dashoffset: 800;
   vector-effect: non-scaling-stroke;
   filter: drop-shadow(0 8px 14px rgba(15, 118, 110, 0.18));
-  animation: trend-draw 1s ease forwards;
-}
-
-@keyframes trend-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .trend-point {
