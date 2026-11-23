@@ -126,7 +126,7 @@
   margin-bottom: 10px;
   color: var(--r-brand);
   font-size: var(--fs-xs);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.14em;
   font-variant-numeric: tabular-nums;
 }
@@ -315,7 +315,7 @@
   top: 0;
   left: 0;
   color: var(--r-brand);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .about-inline-link {
@@ -479,7 +479,7 @@
   margin: 0 0 12px;
   color: var(--r-brand-dark);
   font-size: var(--fs-xs);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.12em;
 }
 
@@ -526,7 +526,7 @@
   background: var(--r-brand);
   color: #ffffff;
   font-size: var(--fs-sm);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -634,7 +634,7 @@
   background: var(--r-brand-soft);
   color: var(--r-brand-dark);
   font-size: var(--fs-sm);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
 }

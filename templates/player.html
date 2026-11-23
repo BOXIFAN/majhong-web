@@ -212,41 +212,37 @@
       {% endif %}
     </div>
     {% if seat_stats.has_data %}
-      <div class="player-seat-grid">
-        {% for row in seat_stats.rows %}
-          <article class="player-seat-item" data-seat="{{ row.seat }}">
-            <header class="player-seat-item-head">
-              <span class="player-seat-badge">{{ t('match.seat_' ~ row.seat) }}</span>
-              <span class="player-seat-games">{{ t('player.seat_games', count=row.games) }}</span>
-            </header>
-            {% if row.games %}
-              <dl class="player-seat-rates">
-                <div class="player-seat-rate is-first">
-                  <dt>{{ t('player2.first') }}</dt>
-                  <dd>{{ '%.1f'|format(row.first_rate) }}<small>%</small></dd>
-                </div>
-                <div class="player-seat-rate">
-                  <dt>{{ t('player2.second') }}</dt>
-                  <dd>{{ '%.1f'|format(row.second_rate) }}<small>%</small></dd>
-                </div>
-                <div class="player-seat-rate">
-                  <dt>{{ t('player2.third') }}</dt>
-                  <dd>{{ '%.1f'|format(row.third_rate) }}<small>%</small></dd>
-                </div>
-                <div class="player-seat-rate is-fourth">
-                  <dt>{{ t('player2.fourth') }}</dt>
-                  <dd>{{ '%.1f'|format(row.fourth_rate) }}<small>%</small></dd>
-                </div>
-              </dl>
-              <p class="player-seat-score">
-                <span>{{ t('player.seat_avg_score') }}</span>
-                <strong>{{ '{:,}'.format(row.avg_score) }}</strong>
-              </p>
-            {% else %}
-              <p class="player-seat-empty">{{ t('player.seat_no_sample') }}</p>
-            {% endif %}
-          </article>
-        {% endfor %}
+      <div class="player-seat-scroll">
+        <table class="player-seat-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('player.seat_col_seat') }}</th>
+              <th scope="col" class="player-seat-games-col">{{ t('player.seat_col_games') }}</th>
+              <th scope="col">{{ t('player2.first') }}</th>
+              <th scope="col">{{ t('player2.second') }}</th>
+              <th scope="col">{{ t('player2.third') }}</th>
+              <th scope="col">{{ t('player2.fourth') }}</th>
+              <th scope="col" class="player-seat-score-col">{{ t('player.seat_avg_short') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in seat_stats.rows %}
+              <tr>
+                <th scope="row">{{ t('match.seat_' ~ row.seat) }}</th>
+                <td class="player-seat-games-col" data-unit="{{ t('player.seat_games_unit') }}">{{ row.games }}</td>
+                {% if row.games %}
+                  <td class="{% if row.first_rate >= 50 %}is-up{% endif %}" data-label="{{ t('player2.first') }}">{{ '%.1f'|format(row.first_rate) }}%</td>
+                  <td data-label="{{ t('player2.second') }}">{{ '%.1f'|format(row.second_rate) }}%</td>
+                  <td data-label="{{ t('player2.third') }}">{{ '%.1f'|format(row.third_rate) }}%</td>
+                  <td class="{% if row.fourth_rate >= 33.3 %}is-down{% endif %}" data-label="{{ t('player2.fourth') }}">{{ '%.1f'|format(row.fourth_rate) }}%</td>
+                  <td class="player-seat-score-col">{{ '{:,}'.format(row.avg_score) }}</td>
+                {% else %}
+                  <td class="player-seat-none" colspan="5">{{ t('player.seat_no_sample') }}</td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     {% else %}
       <div class="r-empty"><p>{{ t('player.seat_empty') }}</p></div>

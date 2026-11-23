@@ -313,7 +313,7 @@
   justify-self: start;
   margin-top: 2px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--r-warning-soft);
   color: var(--r-warning);
   font-size: var(--fs-xs);

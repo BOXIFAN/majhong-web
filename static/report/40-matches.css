@@ -112,20 +112,11 @@
   gap: var(--sp-2);
   margin: 0 0 var(--sp-1);
   color: var(--r-muted);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.5;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
-}
-
-.match-day-label::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--r-brand);
 }
 
 .match-day-label::after {
@@ -187,7 +178,7 @@
   padding: 3px 9px;
   overflow: hidden;
   border: 1px solid var(--r-line);
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--r-surface-sunken);
   color: var(--r-muted);
   font-size: var(--fs-xs);
@@ -676,7 +667,7 @@ a.match-page-number:hover {
   align-items: center;
   min-height: 26px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--r-brand-soft);
   color: var(--r-brand-dark);
   font-size: var(--fs-xs);
@@ -735,11 +726,11 @@ a.match-page-number:hover {
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--r-brand);
   color: #fff;
   font-size: var(--fs-xs);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .match-player {
@@ -868,7 +859,7 @@ a.match-page-number:hover {
   background: var(--r-brand);
   color: #fff;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .match-penalty-empty strong {

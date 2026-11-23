@@ -64,23 +64,14 @@
         {% for meetup in upcoming_meetups %}
           <li>
             <article class="meetup-row is-{{ meetup.status }}">
-              <div class="meetup-row-top">
-                <a class="meetup-row-date" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">
-                  <time datetime="{{ meetup.meetup_at.replace(' ', 'T') }}">{{ meetup.meetup_at[:10] }}</time>
-                  <small>{{ weekday_label(meetup.meetup_at) }} · {{ meetup.meetup_at[11:16] }}</small>
-                </a>
-                {% if meetup.status == 'open' and meetup.signed_up %}
-                  <span class="r-status is-signed">✓ {{ t('meetup2.badge_signed') }}</span>
-                {% elif meetup.status == 'open' %}
-                  <span class="r-status is-open">{{ t('meetup2.badge_open') }}</span>
-                {% else %}
-                  <span class="r-status is-closed">{{ t('meetup2.badge_closed') }}</span>
+              <a class="meetup-row-date" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">
+                <time datetime="{{ meetup.meetup_at.replace(' ', 'T') }}">{{ meetup.meetup_at[:10] }}</time>
+                <small>{{ weekday_label(meetup.meetup_at) }} · {{ meetup.meetup_at[11:16] }}</small>
+              </a>
+              <div class="meetup-row-body">
+                {% if meetup.title %}
+                  <a class="meetup-row-title" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ meetup.title }}</a>
                 {% endif %}
-              </div>
-              {% if meetup.title %}
-                <a class="meetup-row-title" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ meetup.title }}</a>
-              {% endif %}
-              <div class="meetup-row-bottom">
                 <p class="meetup-row-meta">
                   <span>{{ t('meetup2.deadline', date=meetup.signup_deadline[5:16]) }}</span>
                   {% if meetup.capacity %}
@@ -90,24 +81,33 @@
                   {% endif %}
                   <span class="meetup-row-venue"><span class="meetup-row-venue-full">{{ meetup.venue }}</span><span class="meetup-row-venue-short">{{ meetup.venue.split(' · ')[0] }}</span></span>
                 </p>
-                <div class="meetup-row-actions">
-                  {% if meetup.status == 'open' %}
-                    {% if current_user and meetup.signed_up %}
-                      <span class="meetup-arrival-chip">{{ t('meetup.arrival.' ~ meetup.my_arrival) if meetup.my_arrival else t('meetup.arrival.unknown') }}</span>
-                      <a class="meetup-cta is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_view') }}</a>
-                      <form method="post" action="{{ url_for('meetup_signup_cancel', meetup_id=meetup.id) }}"
-                            onsubmit="return confirm({{ t('meetup2.cancel_confirm')|tojson }});">
-                        <button class="meetup-cancel" type="submit">{{ t('meetup2.cancel_action') }}</button>
-                      </form>
-                    {% elif current_user %}
-                      <a class="meetup-cta" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_signup_time') }}</a>
-                    {% else %}
-                      <a class="meetup-cta" href="{{ url_for('login', next=url_for('meetup_detail', meetup_id=meetup.id)) }}">{{ t('meetup2.cta_signup') }}</a>
-                    {% endif %}
+              </div>
+              <div class="meetup-row-status">
+                {% if meetup.status == 'open' and meetup.signed_up %}
+                  <span class="r-status is-signed">✓ {{ t('meetup2.badge_signed') }}</span>
+                {% elif meetup.status == 'open' %}
+                  <span class="r-status is-open">{{ t('meetup2.badge_open') }}</span>
+                {% else %}
+                  <span class="r-status is-closed">{{ t('meetup2.badge_closed') }}</span>
+                {% endif %}
+              </div>
+              <div class="meetup-row-actions">
+                {% if meetup.status == 'open' %}
+                  {% if current_user and meetup.signed_up %}
+                    <span class="meetup-arrival-chip">{{ t('meetup.arrival.' ~ meetup.my_arrival) if meetup.my_arrival else t('meetup.arrival.unknown') }}</span>
+                    <a class="meetup-cta is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_view') }}</a>
+                    <form method="post" action="{{ url_for('meetup_signup_cancel', meetup_id=meetup.id) }}"
+                          onsubmit="return confirm({{ t('meetup2.cancel_confirm')|tojson }});">
+                      <button class="meetup-cancel" type="submit">{{ t('meetup2.cancel_action') }}</button>
+                    </form>
+                  {% elif current_user %}
+                    <a class="meetup-cta" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_signup_time') }}</a>
                   {% else %}
-                    <a class="meetup-cta is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_detail') }}</a>
+                    <a class="meetup-cta" href="{{ url_for('login', next=url_for('meetup_detail', meetup_id=meetup.id)) }}">{{ t('meetup2.cta_signup') }}</a>
                   {% endif %}
-                </div>
+                {% else %}
+                  <a class="meetup-cta is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_detail') }}</a>
+                {% endif %}
               </div>
             </article>
           </li>
@@ -139,24 +139,22 @@
         {% for meetup in past_meetups %}
           <li>
             <article class="meetup-row is-archived">
-              <div class="meetup-row-top">
-                <a class="meetup-row-date" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">
-                  <time datetime="{{ meetup.meetup_at.replace(' ', 'T') }}">{{ meetup.meetup_at[:10] }}</time>
-                  <small>{{ weekday_label(meetup.meetup_at) }} · {{ meetup.meetup_at[11:16] }}</small>
-                </a>
-                <span class="r-status is-archived">{{ t('meetup2.badge_archived') }}</span>
-              </div>
-              {% if meetup.title %}
-                <a class="meetup-row-title is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ meetup.title }}</a>
-              {% endif %}
-              <div class="meetup-row-bottom">
+              <a class="meetup-row-date" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">
+                <time datetime="{{ meetup.meetup_at.replace(' ', 'T') }}">{{ meetup.meetup_at[:10] }}</time>
+                <small>{{ weekday_label(meetup.meetup_at) }} · {{ meetup.meetup_at[11:16] }}</small>
+              </a>
+              <div class="meetup-row-body">
+                {% if meetup.title %}
+                  <a class="meetup-row-title is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ meetup.title }}</a>
+                {% endif %}
                 <p class="meetup-row-meta">
                   <span>{{ t('meetup2.people', count=meetup.attendee_count) }}</span>
                   <span class="meetup-row-venue"><span class="meetup-row-venue-full">{{ meetup.venue }}</span><span class="meetup-row-venue-short">{{ meetup.venue.split(' · ')[0] }}</span></span>
                 </p>
-                <div class="meetup-row-actions">
-                  <a class="meetup-cta is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_review') }}</a>
-                </div>
+              </div>
+              <div class="meetup-row-status" aria-hidden="true"></div>
+              <div class="meetup-row-actions">
+                <a class="meetup-cta is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_review') }}</a>
               </div>
             </article>
           </li>
