@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ t('honours.admin_title') }} · Brisbane Riichi{% endblock %}
+{% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/55-honours.css') }}">{% endblock %}
+{% block content %}
+<div class="honours-page">
+  <header class="page-head row honours-head">
+    <div class="honours-head-copy">
+      <p class="eyebrow">{{ t('honours.admin_kicker') }}</p>
+      <h1>{{ t('honours.admin_title') }}</h1>
+      <p class="honours-meta">{{ t('honours.admin_hint') }}</p>
+    </div>
+    <div class="honours-actions">
+      <a class="secondary-button" href="{{ url_for('honours') }}">{{ t('honours.admin_back') }}</a>
+    </div>
+  </header>
+
+  {% if rows %}
+    <div class="honours-admin-list">
+      {% for row in rows %}
+        <article class="panel honours-admin-card">
+          <div class="honours-admin-head">
+            <div>
+              <p class="eyebrow">{{ row.season.start_date }} · {{ t('honours.matches', count=row.matches) }}</p>
+              <h2>{{ row.season.name }}</h2>
+            </div>
+            <span class="r-status {{ 'is-open' if row.season.status == 'active' else 'is-archived' if row.season.status == 'archived' else 'is-warning' }}">{{ t('honours.status_' ~ row.season.status) }}</span>
+          </div>
+          <div class="honours-admin-stats">
+            <span>{{ t('honours.highest_title') }} <b>{% if row.highest %}{{ "{:,}".format(row.highest.final_score) }} · {{ row.highest.display_name }}{% else %}—{% endif %}</b></span>
+            <span>{{ t('honours.busted_title') }} <b>{% if row.bust %}{{ row.bust.busts }} · {{ row.bust.display_name }}{% else %}0{% endif %}</b></span>
+          </div>
+          <form class="honours-admin-form" method="post" action="{{ url_for('honours_admin') }}">
+            <input type="hidden" name="season_id" value="{{ row.season.id }}">
+            <label>{{ t('honours.admin_champion') }}
+              <select name="champion_user_id">
+                <option value="">{{ t('honours.admin_not_set') }}</option>
+                {% for player in players %}
+                  <option value="{{ player.id }}"{% if row.champion_user_id == player.id %} selected{% endif %}>{{ player.display_name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>{{ t('honours.admin_yakitori') }}
+              <select name="yakitori_user_id">
+                <option value="">{{ t('honours.admin_not_set') }}</option>
+                {% for player in players %}
+                  <option value="{{ player.id }}"{% if row.yakitori_user_id == player.id %} selected{% endif %}>{{ player.display_name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button class="button" type="submit">{{ t('honours.admin_save') }}</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="panel honours-admin-empty">{{ t('honours.admin_empty') }}</section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -8,6 +8,7 @@
 - 比赛录入、强校验、顺位和同分马点自动计算
 - 罚则记录并计入结果
 - 排行榜、玩家个人页
+- 荣誉墙：按赛季展示最高打点、击飞次数与冠军杯 / 烧鸡杯胜者
 - 留言板：分享近期和到的大牌，支持点赞、评论与发布者编辑
 - 赛季 CSV 导出
 
@@ -51,6 +52,21 @@ flask --app app board-cleanup
 ```bash
 flask --app app board-cleanup
 ```
+
+
+## 荣誉墙
+
+公开页 `/honours` 按赛季展示单局最高终局点数、被击飞次数最多的玩家，以及冠军杯 / 烧鸡杯胜者。
+最高打点与击飞次数从 `match_entries` / `matches` 自动统计（击飞按终局分数 < 0 计），
+杯赛胜者由超级管理员在 `/honours/admin` 手动录入，绝不从排行榜名次推导。
+
+```bash
+/honours                  # 所有人可访问
+/honours/admin            # 仅 super_admin
+```
+
+杯赛胜者保存在 `season_honours` 表；旧数据库会在请求开始时由
+`ensure_season_honours_table()` 幂等补建。公开页和后台页都支持 390px / 320px 手机宽度。
 
 ## 本地运行
 

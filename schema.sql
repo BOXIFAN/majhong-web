@@ -16,6 +16,7 @@ drop table if exists announcements;
 drop table if exists transactions;
 drop table if exists app_migrations;
 drop table if exists rule_versions;
+drop table if exists season_honours;
 drop table if exists seasons;
 drop table if exists invite_codes;
 drop table if exists users;
@@ -179,6 +180,20 @@ create table rule_versions (
   changed_at text not null,
   foreign key (season_id) references seasons(id),
   foreign key (changed_by) references users(id)
+);
+
+-- 荣誉墙的杯赛胜者只由超级管理员录入；最高打点与击飞次数从比赛记录计算。
+-- 单独建表，避免把展示状态写进规则快照，也避免赛季归档后丢失获奖记录。
+create table season_honours (
+  season_id integer primary key,
+  champion_user_id integer,
+  yakitori_user_id integer,
+  updated_by integer not null,
+  updated_at text not null,
+  foreign key (season_id) references seasons(id),
+  foreign key (champion_user_id) references users(id),
+  foreign key (yakitori_user_id) references users(id),
+  foreign key (updated_by) references users(id)
 );
 
 -- 比赛主记录与四位玩家的结算明细。placement 用 real 支持并列时的 1.5/2.5/3.5。

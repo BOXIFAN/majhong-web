@@ -227,6 +227,27 @@ def ensure_match_seat_column() -> None:
     db.commit()
 
 
+def ensure_season_honours_table() -> None:
+    """为旧数据库补建荣誉墙杯赛胜者表（幂等）。"""
+    db = get_db()
+    db.execute(
+        """
+        create table if not exists season_honours (
+          season_id integer primary key,
+          champion_user_id integer,
+          yakitori_user_id integer,
+          updated_by integer not null,
+          updated_at text not null,
+          foreign key (season_id) references seasons(id),
+          foreign key (champion_user_id) references users(id),
+          foreign key (yakitori_user_id) references users(id),
+          foreign key (updated_by) references users(id)
+        )
+        """
+    )
+    db.commit()
+
+
 def ensure_transactions_table() -> None:
     """为部署中的旧数据库补建记账表（幂等）。"""
     db = get_db()

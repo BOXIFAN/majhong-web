@@ -271,6 +271,32 @@ html body .site-shell :is(a, button, summary):focus:not(:focus-visible) {
   justify-content: space-between;
 }
 
+/* 短屏笔记本：管理员导航有 13 项，900px 高度下会挤掉语言切换与账号卡。
+   这里压缩侧栏行高，保证账号入口始终可见；更矮的窗口仍可滚动侧栏。 */
+@media (min-width: 961px) and (max-height: 980px) {
+  .sidebar {
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .nav {
+    gap: 2px;
+  }
+
+  .nav a {
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+
+  .language-switch a {
+    min-height: 28px;
+  }
+
+  .account-card {
+    padding: 12px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    4. 移动端菜单：全高抽屉 + 锁滚动 + 可聚焦性（移动端专项 1、P1-10/15）
    -------------------------------------------------------------------------- */

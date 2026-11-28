@@ -27,6 +27,7 @@ from brml.migrations import (
     ensure_match_seat_column,
     ensure_match_type_values,
     ensure_meetups_tables,
+    ensure_season_honours_table,
     ensure_transactions_table,
     ensure_user_avatar_upload_column,
     ensure_user_avatar_column,
@@ -47,6 +48,7 @@ from brml.routes.content import register_routes as register_content_routes
 from brml.routes.experiment import register_routes as register_experiment_routes
 from brml.routes.mobile import register_routes as register_mobile_routes
 from brml.routes.seasons import register_routes as register_season_routes
+from brml.routes.honours import register_routes as register_honours_routes
 from brml.match_service import current_season, match_type_label
 from brml.rules import FIELD_LABELS, RULE_LABELS
 from brml.timeutils import today_date
@@ -88,6 +90,7 @@ def create_app() -> Flask:
         ensure_match_type_values()
         ensure_match_seat_column()
         ensure_transactions_table()
+        ensure_season_honours_table()
         user_id = session.get("user_id")
         g.user = query_one("select * from users where id = ? and is_deleted = 0", (user_id,)) if user_id else None
         if user_id and g.user is None:
@@ -163,6 +166,8 @@ def create_app() -> Flask:
     register_board_routes(app)
 
     register_season_routes(app)
+
+    register_honours_routes(app)
 
     register_competition_routes(app)
 

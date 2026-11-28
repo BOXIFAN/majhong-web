@@ -1,0 +1,919 @@
+/* ==========================================================================
+   BRML 荣誉墙
+   --------------------------------------------------------------------------
+   公开页 /honours + 超级管理员 /honours/admin。
+   复用 00-base.css 的色板、表面、状态胶囊与按钮；本文件只管荣誉墙的布局。
+   ========================================================================== */
+
+.honours-page {
+  display: grid;
+  gap: 16px;
+}
+
+.honours-head {
+  align-items: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.honours-head-copy {
+  min-width: 0;
+}
+
+.honours-head h1 {
+  margin: 0;
+}
+
+.honours-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+  margin: 10px 0 0;
+  color: var(--r-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.honours-meta strong {
+  color: var(--r-ink);
+  font-weight: 650;
+}
+
+.honours-meta .sep {
+  color: var(--r-line);
+}
+
+.honours-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.honours-season-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.honours-season-form label {
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.honours-season-control {
+  position: relative;
+  display: block;
+  width: 250px;
+}
+
+.honours-season-control::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--r-muted);
+  border-bottom: 2px solid var(--r-muted);
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+#honours-season-select {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 38px 10px 14px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  color: var(--r-ink);
+  background: var(--r-surface);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+#honours-season-select:hover {
+  border-color: var(--r-brand-line);
+}
+
+.honours-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 1px solid var(--r-line);
+  border-radius: 10px;
+  color: var(--r-brand-dark);
+  background: var(--r-brand-soft);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+.honours-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.honours-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.honours-player-copy {
+  min-width: 0;
+}
+
+.honours-player-copy strong,
+.honours-player-copy small {
+  display: block;
+}
+
+.honours-player-copy strong {
+  overflow: hidden;
+  color: var(--r-ink);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.honours-player-copy small {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.honours-player:hover .honours-player-copy strong {
+  color: var(--r-brand-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   1. 当前赛季：最高打点 + 双杯
+   -------------------------------------------------------------------------- */
+
+.honours-record-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.honours-record {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 24px;
+  background:
+    linear-gradient(135deg, rgba(15, 118, 110, 0.045), transparent 62%),
+    var(--r-surface);
+}
+
+.honours-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.honours-card-head .eyebrow {
+  margin-bottom: 5px;
+}
+
+.honours-card-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.honours-score {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 14px 0 2px;
+}
+
+.honours-score strong {
+  color: var(--r-brand-dark);
+  font-size: 64px;
+  font-weight: 850;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.honours-score span {
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.honours-record-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--r-line-soft);
+}
+
+.honours-diff {
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.honours-diff b {
+  display: block;
+  margin-top: 2px;
+  color: var(--r-brand-dark);
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+
+.honours-top-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.honours-top-item {
+  min-width: 0;
+  padding: 0 12px;
+  border-left: 1px solid var(--r-line-soft);
+}
+
+.honours-top-item:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.honours-top-item span {
+  display: block;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+.honours-top-item b {
+  display: block;
+  margin-top: 4px;
+  color: var(--r-ink);
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.honours-top-item small {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.honours-cups {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 16px;
+  min-width: 0;
+}
+
+.honours-cup {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius);
+}
+
+.honours-cup.is-champion {
+  background: linear-gradient(135deg, #fbf7ec, #f7efdc);
+  border-color: #eee2c9;
+}
+
+.honours-cup.is-yakitori {
+  background: linear-gradient(135deg, #fff9f8, #fef3f2);
+  border-color: #f2d8d3;
+}
+
+.honours-cup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.honours-cup-kicker {
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.honours-cup-title {
+  display: block;
+  margin-top: 4px;
+  color: var(--r-ink);
+  font-size: var(--fs-base);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.honours-cup-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--r-line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.honours-cup-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: var(--r-gold);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.honours-cup.is-yakitori .honours-cup-icon svg {
+  stroke: var(--r-danger);
+}
+
+.honours-cup-winner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.honours-cup-winner .honours-player-copy strong {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.honours-cup-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(23, 32, 51, 0.08);
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+.honours-cup-foot b {
+  color: var(--r-brand-dark);
+  font-weight: 700;
+}
+
+.honours-cup.is-yakitori .honours-cup-foot b {
+  color: var(--r-danger);
+}
+
+.honours-cup-empty {
+  margin-top: auto;
+  padding-top: 16px;
+  color: var(--r-muted);
+  font-size: var(--fs-base);
+  font-weight: 650;
+}
+
+.honours-empty {
+  padding: 24px;
+  border: 1px dashed var(--r-line);
+  border-radius: var(--r-radius-sm);
+  color: var(--r-muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   2. 统计带
+   -------------------------------------------------------------------------- */
+
+.honours-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
+.honours-stat {
+  padding: 12px 22px;
+  border-left: 1px solid var(--r-line-soft);
+}
+
+.honours-stat:first-child {
+  border-left: 0;
+}
+
+.honours-stat .label {
+  display: block;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.honours-stat strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--r-ink);
+  font-size: var(--fs-xl);
+  font-weight: 820;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.honours-stat strong small {
+  margin-left: 2px;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.honours-stat p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 7px 0 0;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+.honours-stat .honours-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.honours-stat-link {
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  color: var(--r-brand-dark);
+  background: var(--r-brand-soft);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.honours-stat-link:hover {
+  background: #dff0eb;
+}
+
+/* --------------------------------------------------------------------------
+   3. 历届台账
+   -------------------------------------------------------------------------- */
+
+.honours-ledger {
+  padding: 16px 22px 4px;
+}
+
+.honours-ledger-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 6px;
+}
+
+.honours-ledger-head .eyebrow {
+  margin-bottom: 5px;
+}
+
+.honours-ledger-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.honours-ledger th {
+  padding-top: 6px;
+  padding-bottom: 8px;
+  font-size: var(--fs-xs);
+}
+
+.honours-ledger td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  font-size: var(--fs-sm);
+}
+
+.honours-ledger tbody tr.is-current {
+  background: rgba(15, 118, 110, 0.045);
+}
+
+.honours-ledger tbody tr.is-current:hover {
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.honours-season-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.honours-season-cell .honours-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: var(--fs-xs);
+}
+
+.honours-season-cell strong,
+.honours-season-cell small {
+  display: block;
+}
+
+.honours-season-cell strong {
+  color: var(--r-ink);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.honours-season-cell small {
+  margin-top: 2px;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+.honours-season-cell:hover strong {
+  color: var(--r-brand-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.honours-score-cell {
+  color: var(--r-ink);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.honours-score-cell small {
+  display: block;
+  margin-top: 2px;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.honours-table-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.honours-table-player .honours-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+
+.honours-table-player small {
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+.honours-pending {
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+/* --------------------------------------------------------------------------
+   4. 后台
+   -------------------------------------------------------------------------- */
+
+.honours-admin-list {
+  display: grid;
+  gap: 16px;
+}
+
+.honours-admin-card {
+  padding: 20px 22px;
+}
+
+.honours-admin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.honours-admin-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.honours-admin-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 10px 0 16px;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+.honours-admin-stats b {
+  color: var(--r-ink);
+  font-weight: 700;
+}
+
+.honours-admin-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+  padding-top: 16px;
+  border-top: 1px solid var(--r-line-soft);
+}
+
+.honours-admin-form label {
+  gap: 6px;
+  color: var(--r-ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.honours-admin-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  color: var(--r-ink);
+  background: #fff;
+  font-size: var(--fs-sm);
+}
+
+.honours-admin-form .button {
+  min-height: 44px;
+}
+
+.honours-admin-empty {
+  padding: 24px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   5. 响应式
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .honours-record-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .honours-score strong {
+    font-size: 62px;
+  }
+}
+
+@media (max-width: 960px) {
+  .honours-head {
+    align-items: flex-start;
+  }
+
+  .honours-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  .honours-season-form {
+    flex: 1;
+  }
+
+  .honours-season-control {
+    width: 100%;
+  }
+
+  .honours-record-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .honours-cups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+
+  .honours-cup {
+    min-height: 154px;
+  }
+
+  .honours-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .honours-stat:nth-child(3) {
+    border-top: 1px solid var(--r-line-soft);
+    border-left: 0;
+  }
+
+  .honours-stat-link {
+    grid-column: 1 / -1;
+    min-height: 46px;
+    justify-content: center;
+    border-top: 1px solid var(--r-line-soft);
+  }
+
+  .honours-admin-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .honours-admin-form .button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .honours-page {
+    gap: 16px;
+  }
+
+  .honours-cups {
+    grid-template-columns: 1fr;
+  }
+
+  .honours-cup {
+    min-height: 142px;
+  }
+
+  .honours-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .honours-stat {
+    border-top: 1px solid var(--r-line-soft);
+    border-left: 0;
+  }
+
+  .honours-stat:first-child {
+    border-top: 0;
+  }
+
+  .honours-record {
+    padding: 18px;
+  }
+
+  .honours-score strong {
+    font-size: 56px;
+  }
+
+  .honours-record-person {
+    align-items: flex-start;
+  }
+
+  .honours-diff {
+    text-align: right;
+  }
+
+  .honours-top-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .honours-top-item {
+    padding: 0 8px;
+  }
+
+  .honours-top-item:first-child {
+    padding-left: 0;
+  }
+
+  .honours-top-item b {
+    font-size: var(--fs-base);
+  }
+
+  .honours-top-item small {
+    font-size: 11px;
+  }
+
+  .honours-ledger {
+    padding: 16px;
+  }
+
+  .honours-ledger-head {
+    align-items: flex-start;
+  }
+
+  .honours-ledger .table-wrap {
+    overflow: visible;
+  }
+
+  .honours-ledger table,
+  .honours-ledger thead,
+  .honours-ledger tbody,
+  .honours-ledger tr,
+  .honours-ledger td {
+    display: block;
+    width: 100%;
+  }
+
+  .honours-ledger thead {
+    display: none;
+  }
+
+  .honours-ledger tbody tr {
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--r-line);
+    border-radius: var(--r-radius-sm);
+  }
+
+  .honours-ledger tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .honours-ledger td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 6px 0;
+    border: 0;
+    text-align: right;
+  }
+
+  .honours-ledger td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--r-muted);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .honours-ledger td:first-child {
+    display: block;
+    margin-bottom: 5px;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--r-line-soft);
+    text-align: left;
+  }
+
+  .honours-ledger td:first-child::before {
+    display: none;
+  }
+
+  .honours-admin-form {
+    grid-template-columns: 1fr;
+  }
+
+  .honours-admin-form .button {
+    grid-column: auto;
+  }
+
+  .honours-actions .secondary-button {
+    min-height: 44px;
+  }
+
+  .honours-admin-head {
+    align-items: flex-start;
+  }
+}

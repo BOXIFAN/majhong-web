@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}{{ t('honours.title') }} · Brisbane Riichi{% endblock %}
+{% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/55-honours.css') }}">{% endblock %}
+{% block content %}
+{%- macro avatar(player) -%}
+  {%- set av = avatar_meta(player) if player else none -%}
+  <span class="honours-avatar"{% if av and av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
+    {%- if av and av.kind == 'upload' -%}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">
+    {%- elif av and av.kind == 'preset' -%}{{ av.emoji }}
+    {%- elif av -%}{{ av.letter }}
+    {%- else -%}?{%- endif -%}
+  </span>
+{%- endmacro -%}
+{%- macro player_link(player, subtitle='') -%}
+  {%- if player -%}
+    <a class="honours-player" href="{{ url_for('player_profile', user_id=player.user_id) }}">
+      {{ avatar(player) }}
+      <span class="honours-player-copy"><strong>{{ player.display_name }}</strong>{% if subtitle %}<small>{{ subtitle }}</small>{% endif %}</span>
+    </a>
+  {%- else -%}
+    <span class="honours-player-copy">{{ t('honours.no_record') }}</span>
+  {%- endif -%}
+{%- endmacro -%}
+<div class="honours-page">
+  <header class="page-head row honours-head">
+    <div class="honours-head-copy">
+      <p class="eyebrow">{{ t('honours.kicker') }}</p>
+      <h1>{{ t('honours.title') }}</h1>
+      {% if selected %}
+        {% set status_key = 'honours.status_' ~ selected.season.status %}
+        <p class="honours-meta">
+          <strong>{{ selected.season.name }}</strong>
+          <span class="sep">·</span>
+          <span>{{ selected.season.start_date }}</span>
+          <span class="sep">·</span>
+          <span class="r-status {{ 'is-open' if selected.season.status == 'active' else 'is-archived' if selected.season.status == 'archived' else 'is-warning' }}">{{ t(status_key) }}</span>
+          <span class="sep">·</span>
+          <span>{{ t('honours.matches', count=selected.matches) }}</span>
+          <span class="sep">·</span>
+          <span>{{ t('honours.players', count=selected.players) }}</span>
+        </p>
+      {% endif %}
+    </div>
+    <div class="honours-actions">
+      {% if seasons %}
+        <form class="honours-season-form" method="get" action="{{ url_for('honours') }}">
+          <label for="honours-season-select">{{ t('honours.season_label') }}</label>
+          <span class="honours-season-control">
+            <select id="honours-season-select" name="season_id" onchange="this.form.submit()">
+              {% for season in seasons %}
+                <option value="{{ season.id }}"{% if selected_season and season.id == selected_season.id %} selected{% endif %}>{{ season.name }}</option>
+              {% endfor %}
+            </select>
+          </span>
+        </form>
+      {% endif %}
+      {% if current_user and current_user.role == 'super_admin' %}
+        <a class="secondary-button" href="{{ url_for('honours_admin') }}">{{ t('honours.manage') }}</a>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if selected %}
+    <section class="honours-record-grid" aria-label="{{ selected.season.name }}">
+      <article class="panel honours-record">
+        <div class="honours-card-head">
+          <div>
+            <p class="eyebrow">01 / {{ t('honours.highest_label') }}</p>
+            <h2>{{ t('honours.highest_title') }}</h2>
+          </div>
+          <span class="r-status {{ 'is-open' if selected.season.status == 'active' else 'is-archived' }}">{{ t('honours.status_' ~ selected.season.status) }}</span>
+        </div>
+        {% if selected.highest %}
+          <div class="honours-score">
+            <strong>{{ "{:,}".format(selected.highest.final_score) }}</strong>
+            <span>PT</span>
+          </div>
+          <div class="honours-record-person">
+            {{ player_link(selected.highest, selected.highest.played_at[:16]) }}
+            {% if selected.top_scores|length > 1 %}
+              <span class="honours-diff">{{ t('honours.leading') }}<b>+{{ selected.highest.final_score - selected.top_scores[1].final_score }} PT</b></span>
+            {% endif %}
+          </div>
+          <div class="honours-top-three">
+            {% for entry in selected.top_scores %}
+              <div class="honours-top-item">
+                <span>{% if loop.first %}01 / {{ t('honours.top_short') }}{% else %}{{ '%02d'|format(loop.index) }}{% endif %}</span>
+                <b>{{ "{:,}".format(entry.final_score) }}</b>
+                <small>{{ entry.display_name }}</small>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="honours-empty">{{ t('honours.no_record') }}</div>
+        {% endif %}
+      </article>
+
+      <div class="honours-cups">
+        <article class="honours-cup is-champion">
+          <div class="honours-cup-head">
+            <div>
+              <span class="honours-cup-kicker">CHAMPIONSHIP CUP</span>
+              <span class="honours-cup-title">{{ t('honours.champion_cup') }}</span>
+            </div>
+            <span class="honours-cup-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 13v4M9 21h6M10 17h4"/></svg>
+            </span>
+          </div>
+          {% if selected.champion %}
+            <div class="honours-cup-winner">{{ player_link(selected.champion) }}</div>
+          {% else %}
+            <div class="honours-cup-empty">{{ t('honours.pending') }}</div>
+          {% endif %}
+          <div class="honours-cup-foot"><span>{{ t('honours.cup_winner') }}</span><b>{{ selected.season.name }}</b></div>
+        </article>
+
+        <article class="honours-cup is-yakitori">
+          <div class="honours-cup-head">
+            <div>
+              <span class="honours-cup-kicker">YAKITORI CUP</span>
+              <span class="honours-cup-title">{{ t('honours.yakitori_cup') }}</span>
+            </div>
+            <span class="honours-cup-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 21c3.3 0 6-2.6 6-5.9 0-2.4-1.4-4.4-3.4-5.4V6a2.6 2.6 0 1 0-5.2 0v3.7C7.4 10.7 6 12.7 6 15.1 6 18.4 8.7 21 12 21Z"/><path d="M9.5 6h5"/></svg>
+            </span>
+          </div>
+          {% if selected.yakitori %}
+            <div class="honours-cup-winner">{{ player_link(selected.yakitori) }}</div>
+          {% else %}
+            <div class="honours-cup-empty">{{ t('honours.pending') }}</div>
+          {% endif %}
+          <div class="honours-cup-foot"><span>{{ t('honours.cup_winner') }}</span><b>{{ selected.season.name }}</b></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel honours-stats" aria-label="{{ t('honours.busted_title') }}">
+      <div class="honours-stat">
+        <span class="label">02 / {{ t('honours.busted_title') }}</span>
+        <strong>{% if selected.bust %}{{ selected.bust.busts }}<small>{{ t('honours.unit_busts') }}</small>{% else %}0<small>{{ t('honours.unit_busts') }}</small>{% endif %}</strong>
+        <p>
+          {% if selected.bust %}
+            {{ avatar(selected.bust) }}<span>{{ selected.bust.display_name }}</span>
+          {% else %}
+            <span>{{ t('honours.busted_none') }}</span>
+          {% endif %}
+        </p>
+      </div>
+      <div class="honours-stat">
+        <span class="label">{{ t('honours.all_time_high') }}</span>
+        <strong>{% if all_time_high is not none %}{{ "{:,}".format(all_time_high) }}{% else %}—{% endif %}</strong>
+        <p><span>{{ t('honours.all_seasons') }}</span></p>
+      </div>
+      <div class="honours-stat">
+        <span class="label">{{ t('honours.season_size') }}</span>
+        <strong>{{ selected.matches }}<small>{{ t('honours.unit_matches') }}</small></strong>
+        <p><span>{{ t('honours.players', count=selected.players) }}</span></p>
+      </div>
+      <a class="honours-stat-link" href="{{ url_for('leaderboard', season_id=selected.season.id) }}">{{ t('nav.leaderboard') }} <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="panel honours-ledger" aria-labelledby="honours-ledger-title">
+      <div class="honours-ledger-head">
+        <div>
+          <p class="eyebrow">03 / Archive</p>
+          <h2 id="honours-ledger-title">{{ t('honours.ledger_title') }}</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ t('honours.col_season') }}</th>
+              <th scope="col">{{ t('honours.col_highest') }}</th>
+              <th scope="col">{{ t('honours.col_busted') }}</th>
+              <th scope="col">{{ t('honours.col_champion') }}</th>
+              <th scope="col">{{ t('honours.col_yakitori') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr class="{% if selected and row.season.id == selected.season.id %}is-current{% endif %}">
+                <td data-label="{{ t('honours.col_season') }}">
+                  <a class="honours-season-cell" href="{{ url_for('honours', season_id=row.season.id) }}">
+                    <span class="honours-avatar">{{ row.season.name.split()[-1][:1] }}</span>
+                    <span><strong>{{ row.season.name }}</strong><small>{{ row.season.start_date }} · {{ t('honours.matches', count=row.matches) }}</small></span>
+                  </a>
+                </td>
+                <td class="honours-score-cell" data-label="{{ t('honours.col_highest') }}">
+                  {% if row.highest %}{{ "{:,}".format(row.highest.final_score) }}<small>{{ row.highest.display_name }}</small>{% else %}—{% endif %}
+                </td>
+                <td data-label="{{ t('honours.col_busted') }}">
+                  {% if row.bust %}{{ row.bust.display_name }} · {{ row.bust.busts }} {{ t('honours.unit_busts') }}{% else %}{{ t('honours.no_record') }}{% endif %}
+                </td>
+                <td data-label="{{ t('honours.col_champion') }}">
+                  {% if row.champion %}
+                    <span class="honours-table-player">{{ avatar(row.champion) }}<span>{{ row.champion.display_name }}</span></span>
+                  {% else %}
+                    <span class="honours-pending">{{ t('honours.pending') }}</span>
+                  {% endif %}
+                </td>
+                <td data-label="{{ t('honours.col_yakitori') }}">
+                  {% if row.yakitori %}
+                    <span class="honours-table-player">{{ avatar(row.yakitori) }}<span>{{ row.yakitori.display_name }}</span></span>
+                  {% else %}
+                    <span class="honours-pending">{{ t('honours.pending') }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% else %}
+    <section class="panel honours-empty">{{ t('honours.no_seasons') }}</section>
+  {% endif %}
+</div>
+{% endblock %}

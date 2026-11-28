@@ -144,21 +144,23 @@ class PlayerSeatPageTests(unittest.TestCase):
         self.assertIn("已记录 4 场", html)
         for label in ("东家", "南家", "西家", "北家"):
             self.assertIn(label, html)
+        # 座位统计已从旧的 article 卡片改成表格；按表格行读取每个座位的比率与均分。
+        table_html = html.split('class="player-seat-table"', 1)[1].split("</table>", 1)[0]
         blocks = dict(
             re.findall(
-                r'<article class="player-seat-item" data-seat="(\w+)">(.*?)</article>',
-                html,
+                r"<tr>\s*<th scope=\"row\">([^<]+)</th>(.*?)</tr>",
+                table_html,
                 re.S,
             )
         )
-        self.assertEqual(set(blocks), {"east", "south", "west", "north"})
+        self.assertEqual(set(blocks), {"东家", "南家", "西家", "北家"})
         for seat, block in blocks.items():
             with self.subTest(seat=seat):
                 self.assertIn("100.0", block)
-        self.assertIn("45,000", blocks["east"])
-        self.assertIn("30,000", blocks["south"])
-        self.assertIn("25,000", blocks["west"])
-        self.assertIn("20,000", blocks["north"])
+        self.assertIn("45,000", blocks["东家"])
+        self.assertIn("30,000", blocks["南家"])
+        self.assertIn("25,000", blocks["西家"])
+        self.assertIn("20,000", blocks["北家"])
 
     def test_player_page_shows_empty_state_without_recorded_seats(self) -> None:
         target_id, _ = self.players()[0]

@@ -294,6 +294,7 @@ def register_routes(app) -> None:
             db.execute("delete from penalties where season_id = ?", (season_id,))
             db.execute("delete from matches where season_id = ?", (season_id,))
             db.execute("delete from rule_versions where season_id = ?", (season_id,))
+            db.execute("delete from season_honours where season_id = ?", (season_id,))
             db.execute("delete from seasons where id = ?", (season_id,))
             db.commit()
         except Exception:

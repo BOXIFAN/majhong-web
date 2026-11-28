@@ -62,6 +62,7 @@
             {{ nav_item(['match_new', 'match_edit'], url_for('match_new'), t('nav.match_entry')) }}
           {% endif %}
           {{ nav_item(['leaderboard', 'player_profile'], url_for('leaderboard'), t('nav.leaderboard')) }}
+          {{ nav_item(['honours', 'honours_admin'], url_for('honours'), t('nav.honours')) }}
           {{ nav_item(['matches', 'match_detail'], url_for('matches'), t('nav.matches')) }}
           {{ nav_item(['seasons', 'season_detail', 'season_new', 'season_edit'], url_for('seasons'), t('nav.rules')) }}
           {{ nav_item(['meetups', 'meetup_detail'], url_for('meetups'), t('nav.meetups')) }}
@@ -118,6 +119,7 @@
             {{ nav_item(['match_new', 'match_edit'], url_for('match_new'), t('nav.match_entry')) }}
           {% endif %}
           {{ nav_item(['leaderboard', 'player_profile'], url_for('leaderboard'), t('nav.leaderboard')) }}
+          {{ nav_item(['honours', 'honours_admin'], url_for('honours'), t('nav.honours')) }}
           {{ nav_item(['matches', 'match_detail'], url_for('matches'), t('nav.matches')) }}
           {{ nav_item(['seasons', 'season_detail', 'season_new', 'season_edit'], url_for('seasons'), t('nav.rules')) }}
           {{ nav_item(['meetups', 'meetup_detail'], url_for('meetups'), t('nav.meetups')) }}
@@ -185,6 +187,7 @@
               <h2>{{ t('footer.nav') }}</h2>
               <nav class="site-footer-links" aria-label="{{ t('footer.nav') }}">
                 {{ footer_link(url_for('leaderboard'), t('nav.leaderboard')) }}
+                {{ footer_link(url_for('honours'), t('nav.honours')) }}
                 {{ footer_link(url_for('matches'), t('nav.matches')) }}
                 {{ footer_link(url_for('meetups'), t('nav.meetups')) }}
                 {{ footer_link(url_for('seasons'), t('nav.rules')) }}
