@@ -1737,6 +1737,13 @@ select:focus {
   -webkit-backdrop-filter: blur(18px) saturate(135%);
 }
 
+/* 视口下方放不下时向上展开，避免列表被吸底总分条盖住。
+   方向由 app.js 的 positionList() 测量决定，这里只负责几何。 */
+.searchable-select-list.is-flipped {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+
 .searchable-select-option {
   display: block;
   width: 100%;
@@ -2152,9 +2159,13 @@ select:focus {
   accent-color: var(--brand);
 }
 
+/* 吸底操作层必须高于表单内部的 z-index（搜索下拉是 1/20），
+   否则玩家搜索框会画在吸底条上面，滚动时两层内容交错。 */
 .sticky-save {
   position: sticky;
   bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
   width: max-content;
   justify-self: end;
   margin-top: 18px;
@@ -2201,6 +2212,8 @@ select:focus {
 .score-meter {
   position: sticky;
   bottom: 78px;
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  z-index: 25;
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -3152,6 +3165,7 @@ select:focus {
 
   .score-meter {
     bottom: 74px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-template-columns: 1fr;
     gap: 6px;

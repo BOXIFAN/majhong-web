@@ -310,10 +310,67 @@ document.querySelectorAll("select[data-filterable-select]").forEach((select) => 
     });
   }
 
+  /*
+   * 移动端吸底总分条和提交按钮常驻视口底部，列表默认向下展开会被整块遮住。
+   * 展开前量一次可用空间，下方放不下且上方更宽裕时改为向上展开。
+   */
+  function viewportLimits() {
+    let top = 0;
+    const bar = document.querySelector(".mobile-topbar");
+    if (bar) {
+      const style = getComputedStyle(bar);
+      if (style.position === "fixed" || style.position === "sticky") {
+        const rect = bar.getBoundingClientRect();
+        if (rect.bottom > 0) top = rect.bottom;
+      }
+    }
+    let bottom = window.innerHeight - 12;
+    document.querySelectorAll(".score-meter, .sticky-save").forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top > 0 && rect.top < bottom) bottom = rect.top - 8;
+    });
+    return { top, bottom };
+  }
+
+  function positionList() {
+    if (list.hidden) return;
+    list.classList.remove("is-flipped");
+    list.style.maxHeight = "";
+    list.style.bottom = "";
+    const controlsRect = controls.getBoundingClientRect();
+    const { top: safeTop, bottom: safeBottom } = viewportLimits();
+    const contentHeight = list.scrollHeight;
+    const spaceBelow = safeBottom - controlsRect.bottom - 7;
+    const spaceAbove = controlsRect.top - safeTop - 12;
+    // 控件已经滚出视口时不判断方向，否则会把屏幕下方的卡片也翻上去。
+    const visible = controlsRect.top < window.innerHeight && controlsRect.bottom > 0;
+    const flipped = visible && contentHeight > spaceBelow && spaceAbove > spaceBelow;
+    // 控件本身可能已落在吸底条区域内，向上展开时底边要再让出这一段。
+    const overlap = flipped ? Math.max(0, controlsRect.top - 7 - safeBottom) : 0;
+    list.classList.toggle("is-flipped", flipped);
+    if (overlap > 0) list.style.bottom = `calc(100% + ${7 + overlap}px)`;
+    const available = Math.max(120, flipped ? spaceAbove - overlap : spaceBelow);
+    list.style.maxHeight = `${Math.min(250, available)}px`;
+  }
+
+  let positionFrame = 0;
+  function schedulePositionList() {
+    if (list.hidden || positionFrame) return;
+    positionFrame = requestAnimationFrame(() => {
+      positionFrame = 0;
+      positionList();
+    });
+  }
+
+  // 键盘弹出与页面滚动都会改变可用高度，列表开着时重算展开方向。
+  window.addEventListener("scroll", schedulePositionList, { passive: true });
+  window.addEventListener("resize", schedulePositionList);
+
   function openList(showAll = false) {
     renderOptions(showAll ? "" : input.value);
     list.hidden = false;
     wrapper.classList.add("is-open");
+    positionList();
     input.setAttribute("aria-expanded", "true");
     toggle.setAttribute("aria-expanded", "true");
   }
