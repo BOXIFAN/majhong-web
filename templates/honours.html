@@ -152,9 +152,15 @@
         <p><span>{{ t('honours.all_seasons') }}</span></p>
       </div>
       <div class="honours-stat">
-        <span class="label">{{ t('honours.season_size') }}</span>
-        <strong>{{ selected.matches }}<small>{{ t('honours.unit_matches') }}</small></strong>
-        <p><span>{{ t('honours.players', count=selected.players) }}</span></p>
+        <span class="label">{{ t('honours.lowest_title') }}</span>
+        <strong>{% if selected.lowest %}{{ "{:,}".format(selected.lowest.final_score) }}{% else %}—{% endif %}</strong>
+        <p>
+          {% if selected.lowest %}
+            {{ avatar(selected.lowest) }}<span>{{ selected.lowest.display_name }}</span>
+          {% else %}
+            <span>{{ t('honours.no_record') }}</span>
+          {% endif %}
+        </p>
       </div>
       <a class="honours-stat-link" href="{{ url_for('leaderboard', season_id=selected.season.id) }}">{{ t('nav.leaderboard') }} <span aria-hidden="true">→</span></a>
     </section>

@@ -68,6 +68,21 @@ def get_season_honours(season) -> dict:
         )
     ]
 
+    lowest_row = query_one(
+        """
+        select me.final_score, me.id as entry_id,
+               m.played_at, m.table_name,
+               u.id as user_id, u.display_name, u.avatar, u.avatar_upload
+        from match_entries me
+        join matches m on m.id = me.match_id
+        join users u on u.id = me.user_id
+        where m.season_id = ?
+        order by me.final_score asc, m.played_at asc, me.id asc
+        limit 1
+        """,
+        (season_id,),
+    )
+
     bust = query_one(
         """
         select u.id as user_id, u.display_name, u.avatar, u.avatar_upload,
@@ -101,6 +116,7 @@ def get_season_honours(season) -> dict:
         "players": int(counts["players"] or 0),
         "highest": top_scores[0] if top_scores else None,
         "top_scores": top_scores,
+        "lowest": dict(lowest_row) if lowest_row else None,
         "bust": dict(bust) if bust else None,
         "champion": champion,
         "yakitori": yakitori,

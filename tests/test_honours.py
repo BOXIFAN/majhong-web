@@ -68,6 +68,7 @@ class HonoursTests(unittest.TestCase):
         self.assertIn("最高打点记录", body)
         self.assertIn("50,100", body)
         self.assertIn("被击飞之最", body)
+        self.assertIn("本赛季最低分", body)
         self.assertIn("冠军杯", body)
         self.assertIn("烧鸡杯", body)
         self.assertNotIn("管理荣誉墙", body)
@@ -116,6 +117,9 @@ class HonoursTests(unittest.TestCase):
         self.assertIsNotNone(data["bust"])
         self.assertEqual(data["bust"]["user_id"], target_id)
         self.assertEqual(data["bust"]["busts"], 2)
+        self.assertIsNotNone(data["lowest"])
+        self.assertEqual(data["lowest"]["user_id"], target_id)
+        self.assertEqual(data["lowest"]["final_score"], -1200)
 
     def test_super_admin_can_set_cup_winners_and_public_page_reads_them(self) -> None:
         self._login_admin()
