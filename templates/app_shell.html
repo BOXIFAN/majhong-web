@@ -132,8 +132,9 @@
                         {{ av.letter }}
                       {%- endif -%}
                     </span>
+                    {% set row_title = titles.get(row.user_id) %}
                     <span class="row-name">
-                      {{ row.display_name }}
+                      {{ row.display_name }}{% if row_title %}<span class="row-title{% if row_title.custom %} is-custom{% endif %}">{{ title_text(row_title) }}</span>{% endif %}
                       <small>{{ row.matches }} {{ t('home.matches') }} · {{ t('table.avg_place') }} {{ row.avg_place }}</small>
                     </span>
                     <span class="row-points">{{ row.total_points }}</span>

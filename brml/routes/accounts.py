@@ -14,6 +14,16 @@ from brml.avatars import avatar_dir, avatar_meta, is_valid_avatar_key, save_uplo
 from brml.db import execute, get_db, query_all, query_one
 from brml.finance import fetch_transactions, member_income_stats, summary
 from brml.i18n import SUPPORTED_LOCALES, translate
+from brml.match_service import current_season
+from brml.titles import (
+    MAX_CUSTOM_LENGTH,
+    get_season_title_map,
+    get_user_title,
+    normalize_title_key,
+    save_user_title,
+    title_options,
+    title_text,
+)
 from brml.timeutils import now
 
 # 登录/注册共用的邮箱校验：与浏览器 type=email 一致的最低限度检查，
@@ -21,6 +31,31 @@ from brml.timeutils import now
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # 不回跳这些自身页面，避免登录/注册循环。
 NEXT_BLOCKLIST = ("/login", "/register", "/logout")
+
+
+def _title_admin_context(users: list) -> dict:
+    """称号页签的数据：可选赛季、当前赛季的授予情况与成员计数。
+
+    默认打开当前启用赛季；没有启用赛季时回退到最新赛季，保证后台不会因为
+    赛季状态变化而变成空白页。
+    """
+    seasons = [dict(row) for row in query_all("select * from seasons order by start_date desc, id desc")]
+    requested = request.args.get("season_id", type=int)
+    selected = next((season for season in seasons if season["id"] == requested), None) if requested else None
+    if selected is None:
+        active = current_season()
+        selected = dict(active) if active else (seasons[0] if seasons else None)
+    title_map = get_season_title_map(selected["id"]) if selected else {}
+    members = [user for user in users if not user["is_deleted"]]
+    return {
+        "seasons": seasons,
+        "selected_season": selected,
+        "title_map": title_map,
+        "title_options": title_options(),
+        "title_limit": MAX_CUSTOM_LENGTH,
+        "title_assigned": sum(1 for user in members if user["id"] in title_map),
+        "member_count": len(members),
+    }
 
 
 def _active_users() -> list:
@@ -301,7 +336,7 @@ def register_routes(app) -> None:
     @role_required("super_admin")
     def admin_users():
         tab = request.args.get("tab", "users")
-        if tab not in ("users", "finance", "invites"):
+        if tab not in ("users", "finance", "invites", "titles"):
             tab = "users"
         users = query_all(
             """
@@ -332,7 +367,34 @@ def register_routes(app) -> None:
                 order by i.created_at desc
                 """
             )
+        elif tab == "titles":
+            context.update(_title_admin_context(users))
         return render_template("admin.html", **context)
+
+    @app.route("/admin/users/<int:user_id>/title", methods=("POST",))
+    @role_required("super_admin")
+    def admin_user_title(user_id: int):
+        """授予或清除某个玩家在当前编辑赛季的称号。"""
+        season_id = request.form.get("season_id", type=int)
+        title_key = normalize_title_key(request.form.get("title_key"))
+        custom_label = request.form.get("custom_label") or ""
+        season = query_one("select id, name from seasons where id = ?", (season_id,)) if season_id else None
+        if season is None:
+            flash(translate("titles.error_season_missing"), "error")
+            return redirect(url_for("admin_users", tab="titles"))
+        user = query_one("select id, display_name from users where id = ?", (user_id,))
+        error = save_user_title(season["id"], user_id, title_key, custom_label, g.user["id"])
+        if error:
+            flash(translate(f"titles.error_{error}", limit=MAX_CUSTOM_LENGTH), "error")
+        elif not title_key:
+            flash(translate("titles.cleared", name=user["display_name"]), "success")
+        else:
+            saved = get_user_title(season["id"], user_id)
+            flash(
+                translate("titles.saved", title=title_text(saved), name=user["display_name"]),
+                "success",
+            )
+        return redirect(url_for("admin_users", tab="titles", season_id=season["id"]))
 
     @app.route("/admin/users/<int:user_id>/update", methods=("POST",))
     @role_required("super_admin")

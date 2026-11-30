@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_title_badge.html" import title_badge %}
 {% block title %}{{ t('nav.leaderboard') }} · Brisbane Riichi{% endblock %}
 {% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/20-leaderboard.css') }}">{% endblock %}
 {% block content %}
@@ -128,11 +129,14 @@
                 <td role="cell" class="lb-rank">{% if legend.enabled and loop.index <= legend.top_count %}<span class="rank-no-badge">{{ loop.index }}</span>{% else %}{{ loop.index }}{% endif %}</td>
                 <td role="cell" class="lb-player">
                   <a class="rank-player" href="{{ url_for('player_profile', user_id=row.user_id) }}">
-                    {% set av = avatar_meta(row) %}
-                    <span class="rank-avatar{% if av.kind == 'initial' %} is-initial{% endif %}" data-vt="avatar-{{ row.user_id }}"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
-                      {%- if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{%- elif av.kind == 'preset' %}{{ av.emoji }}{%- else %}{{ av.letter }}{%- endif %}
+                    <span class="rank-identity">
+                      {% set av = avatar_meta(row) %}
+                      <span class="rank-avatar{% if av.kind == 'initial' %} is-initial{% endif %}" data-vt="avatar-{{ row.user_id }}"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
+                        {%- if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{%- elif av.kind == 'preset' %}{{ av.emoji }}{%- else %}{{ av.letter }}{%- endif %}
+                      </span>
+                      <span class="rank-name">{{ row.display_name }}</span>
                     </span>
-                    <span class="rank-name">{{ row.display_name }}</span>
+                    {{ title_badge(titles.get(row.user_id)) }}
                   </a>
                 </td>
                 <td role="cell" class="lb-points">{{ row.total_points }}</td>

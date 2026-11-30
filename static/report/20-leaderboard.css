@@ -352,6 +352,28 @@ td.lb-rate {
   max-width: 100%;
 }
 
+/* 头像与名字打包成一组：称号徽标换行时不会把头像和名字拆开。 */
+.lb-player .rank-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 称号徽标与玩家名同一行；列被压窄时整枚换到下一行，不用省略号吃掉称号。 */
+.lb-player .rank-player {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.lb-player .r-title {
+  /* 自定义称号最多 10 字，窄屏放不下时换行，不把字裁掉。 */
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .lb-player .rank-name {
   overflow: hidden;
   text-overflow: ellipsis;

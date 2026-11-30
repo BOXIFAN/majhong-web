@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_title_badge.html" import title_badge %}
 {% block title %}{{ user.display_name }} · Brisbane Riichi{% endblock %}
 {% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/80-account.css') }}">{% endblock %}
 {% block content %}
@@ -18,6 +19,7 @@
           {%- if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{%- elif av.kind == 'preset' %}{{ av.emoji }}{%- else %}{{ av.letter }}{%- endif %}
         </span>
         <h1>{{ user.display_name }}</h1>
+        {{ title_badge(player_title, 'is-lg') }}
       </div>
     </div>
     <div class="page-head-actions">

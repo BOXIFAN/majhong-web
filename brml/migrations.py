@@ -248,6 +248,32 @@ def ensure_season_honours_table() -> None:
     db.commit()
 
 
+def ensure_season_titles_table() -> None:
+    """为旧数据库补建赛季称号表（幂等）。
+
+    称号按 (season_id, user_id) 唯一；不建 check 约束是有意的——新增称号
+    只需要改 ``brml.titles.TITLE_KEYS``，不必为线上库再做一次迁移。
+    """
+    db = get_db()
+    db.execute(
+        """
+        create table if not exists season_titles (
+          season_id integer not null,
+          user_id integer not null,
+          title_key text not null,
+          custom_label text,
+          awarded_by integer not null,
+          awarded_at text not null,
+          primary key (season_id, user_id),
+          foreign key (season_id) references seasons(id),
+          foreign key (user_id) references users(id),
+          foreign key (awarded_by) references users(id)
+        )
+        """
+    )
+    db.commit()
+
+
 def ensure_transactions_table() -> None:
     """为部署中的旧数据库补建记账表（幂等）。"""
     db = get_db()

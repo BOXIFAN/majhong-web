@@ -17,6 +17,7 @@ drop table if exists transactions;
 drop table if exists app_migrations;
 drop table if exists rule_versions;
 drop table if exists season_honours;
+drop table if exists season_titles;
 drop table if exists seasons;
 drop table if exists invite_codes;
 drop table if exists users;
@@ -194,6 +195,22 @@ create table season_honours (
   foreign key (champion_user_id) references users(id),
   foreign key (yakitori_user_id) references users(id),
   foreign key (updated_by) references users(id)
+);
+
+-- 赛季称号：每个玩家每季最多一个称号，由超级管理员在用户管理里授予。
+-- 记录按赛季保存；主页/排行榜只读取当前赛季，换季即自动清空展示。
+create table season_titles (
+  season_id integer not null,
+  user_id integer not null,
+  title_key text not null,
+  -- 仅 title_key = 'custom' 时有值，其余称号的文案由程序里的固定目录提供。
+  custom_label text,
+  awarded_by integer not null,
+  awarded_at text not null,
+  primary key (season_id, user_id),
+  foreign key (season_id) references seasons(id),
+  foreign key (user_id) references users(id),
+  foreign key (awarded_by) references users(id)
 );
 
 -- 比赛主记录与四位玩家的结算明细。placement 用 real 支持并列时的 1.5/2.5/3.5。

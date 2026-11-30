@@ -1,0 +1,6 @@
+{# 赛季称号徽标：排行榜、玩家页与后台共用同一份标记，避免三处各写一套。
+   entry 来自 brml.titles（含 key / custom_label / custom）；空值不渲染任何内容。
+   hover 提示用称号说明，自定义称号用「管理员自由填写」的说明。 #}
+{% macro title_badge(entry, extra_class='') -%}
+{%- if entry %}<span class="r-title{% if extra_class %} {{ extra_class }}{% endif %}" data-title-key="{{ entry.key }}" title="{{ title_description(entry) }}">{{ title_text(entry) }}</span>{% endif -%}
+{%- endmacro %}

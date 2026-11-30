@@ -27,6 +27,7 @@ from brml.meetup_service import auto_archive_expired_meetups, meetup_status, sig
 from brml.rules import FIELD_LABELS, normalize_rules
 from brml.scoring import calculate_placements, get_uma_points
 from brml.timeutils import brisbane_local_now, current_match_time
+from brml.titles import get_season_title_map
 
 # 录入比赛需要裁判及以上权限；与现有 Web 端保持一致。
 ENTRY_ROLES = ("super_admin", "referee")
@@ -347,6 +348,7 @@ def _shell_context(*, entry_errors=None, form_values=None) -> dict:
     user = g.user
     season = current_season()
     rows = get_leaderboard(season["id"]) if season else []
+    titles = get_season_title_map(season["id"]) if season else {}
     rank_of = {row["user_id"]: index for index, row in enumerate(rows, start=1)}
     my_row = next((row for row in rows if user and row["user_id"] == user["id"]), None)
     finals = build_finals_status(season, rows, user) if season else None
@@ -357,6 +359,7 @@ def _shell_context(*, entry_errors=None, form_values=None) -> dict:
     return {
         "season": season,
         "leaderboard": rows,
+        "titles": titles,
         "rank_of": rank_of,
         "my_row": my_row,
         "finals": finals,

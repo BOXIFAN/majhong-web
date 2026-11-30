@@ -30,6 +30,7 @@ from brml.match_service import (
 )
 from brml.rules import normalize_rules
 from brml.timeutils import current_match_time, weekday_label
+from brml.titles import get_season_title_map, get_user_title
 
 
 def _match_list_back_href(match) -> str:
@@ -234,6 +235,8 @@ def register_routes(app) -> None:
         season_id = request.args.get("season_id", type=int)
         season = query_one("select * from seasons where id = ?", (season_id,)) if season_id else current_season()
         rows = get_leaderboard(season["id"]) if season else []
+        # 称号跟着赛季走：切换赛季筛选时，显示的就是那个赛季的称号。
+        titles = get_season_title_map(season["id"]) if season else {}
         finals_status = build_finals_status(season, rows, g.user) if season else None
         # 图例与切线的语义来源：与 build_finals_status 保持一致（前 4 = 决赛席位，
         # 末 4 = 烧鸟区）。行数不足 4 时整行色带没有意义，直接停用。
@@ -253,6 +256,7 @@ def register_routes(app) -> None:
             seasons=seasons_data,
             selected_season=season,
             rows=rows,
+            titles=titles,
             finals_status=finals_status,
             legend=legend,
         )
@@ -338,6 +342,9 @@ def register_routes(app) -> None:
             {"value": str(row["id"]), "label": row["name"]} for row in seasons
         ]
         season_options.append({"value": "all", "label": translate("player.range_all")})
+        # 称号同样按所选赛季读取；「全部赛季」聚合视图下展示当前启用赛季的称号。
+        title_season = view_season or current
+        player_title = get_user_title(title_season["id"], user_id) if title_season else None
         pagination = {
             "page": page,
             "pages": history_pages,
@@ -369,6 +376,7 @@ def register_routes(app) -> None:
             radar=radar,
             radar_median=radar_median,
             seat_stats=seat_stats,
+            player_title=player_title,
             season_options=season_options,
             range_key=range_key,
             pagination=pagination,

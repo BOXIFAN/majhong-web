@@ -32,4 +32,4 @@ BOARD_MAX_REQUEST_BYTES = 26 * 1024 * 1024
 BOARD_STORAGE_BUDGET_MB = int(os.environ.get("BOARD_STORAGE_BUDGET_MB", "300"))
 
 # 网站版本；改版时同步更新即可（首页赛季条不再显示版本号，页脚统一展示）。
-SITE_VERSION = "v1.6.1"
+SITE_VERSION = "v1.7.0"

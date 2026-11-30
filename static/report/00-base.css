@@ -428,6 +428,37 @@ html body .site-shell :is(a, button, summary):focus:not(:focus-visible) {
   color: var(--r-warning);
 }
 
+/* 赛季称号徽标：固定称号用品牌绿，自定义称号用金色，一眼能区分来源。
+   排行榜、玩家页、后台与 PWA 共用；文案由 brml/i18n_report/titles.py 提供。 */
+.r-title {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 9px;
+  border: 1px solid var(--r-brand-line);
+  border-radius: 999px;
+  background: var(--r-brand-soft);
+  color: var(--r-brand-dark);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.r-title.is-lg {
+  padding: 3px 12px;
+  font-size: var(--fs-sm);
+}
+
+.r-title[data-title-key="custom"] {
+  border-color: #e4d2a6;
+  background: var(--r-gold-soft);
+  color: var(--r-gold);
+}
+
 /* 表格图例（P0-3） */
 .r-legend {
   display: flex;

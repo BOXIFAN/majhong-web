@@ -28,6 +28,7 @@ from brml.migrations import (
     ensure_match_type_values,
     ensure_meetups_tables,
     ensure_season_honours_table,
+    ensure_season_titles_table,
     ensure_transactions_table,
     ensure_user_avatar_upload_column,
     ensure_user_avatar_column,
@@ -51,6 +52,7 @@ from brml.routes.seasons import register_routes as register_season_routes
 from brml.routes.honours import register_routes as register_honours_routes
 from brml.match_service import current_season, match_type_label
 from brml.rules import FIELD_LABELS, RULE_LABELS
+from brml.titles import title_description, title_text
 from brml.timeutils import today_date
 
 
@@ -76,6 +78,12 @@ def create_app() -> Flask:
     )
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
+    # 称号徽标在排行榜、玩家页与后台复用；展示文案按当前请求语言解析。
+    app.jinja_env.globals.update(
+        title_text=title_text,
+        title_description=title_description,
+    )
+
     @app.before_request
     def load_user() -> None:
         # 这些 ensure_* 操作必须保持幂等，用来兼容没有独立迁移工具的旧数据库。
@@ -91,6 +99,7 @@ def create_app() -> Flask:
         ensure_match_seat_column()
         ensure_transactions_table()
         ensure_season_honours_table()
+        ensure_season_titles_table()
         user_id = session.get("user_id")
         g.user = query_one("select * from users where id = ? and is_deleted = 0", (user_id,)) if user_id else None
         if user_id and g.user is None:

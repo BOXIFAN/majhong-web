@@ -5230,6 +5230,7 @@ select:focus {
 
 .player-head-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
@@ -6358,5 +6359,137 @@ a.board-comment-link:hover {
   .board-fab {
     right: 18px;
     bottom: 18px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   后台 · 赛季称号（/admin/users?tab=titles）
+   卡片沿用 .admin-user-card，这一段只负责页头说明与「称号 + 自定义」编辑行。
+   -------------------------------------------------------------------------- */
+
+.admin-titles-head {
+  align-items: flex-start;
+}
+
+.admin-titles-copy {
+  max-width: 64ch;
+}
+
+.admin-titles-copy h2 {
+  margin: 0;
+}
+
+.admin-titles-copy p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.admin-titles-copy .admin-titles-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.title-season-form {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.title-season-form select {
+  min-width: 190px;
+}
+
+.admin-title-none {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 编辑行用 flex 而不是 grid：自定义输入框默认隐藏，隐藏后剩下的下拉框与
+   按钮要能自然靠在一起，grid 会留下一个空轨道。 */
+.title-edit-form {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.title-edit-form select {
+  flex: 0 1 150px;
+  min-width: 110px;
+}
+
+.title-edit-form input {
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 180px;
+}
+
+.title-edit-form button {
+  white-space: nowrap;
+}
+
+/* 1024–1180px 时侧栏占掉左侧，卡片第三列的 460px 会把名字与邮箱压成竖排；
+   称号页在更早的断点就把编辑行收到身份信息下面，保持一行放得下。 */
+@media (max-width: 1180px) {
+  .admin-titles-head {
+    flex-direction: column;
+  }
+
+  .title-season-form {
+    width: 100%;
+  }
+
+  .title-season-form select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .admin-title-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .admin-title-card .admin-user-actions {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+
+  .admin-title-card .title-edit-form {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .admin-title-card .title-edit-form select {
+    flex: 0 1 220px;
+  }
+
+  .admin-title-card .title-edit-form input {
+    flex: 1 1 200px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .title-season-form {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .title-edit-form {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  /* .button.slim 自带 width: max-content，这里要压过它才能铺满一行。 */
+  .title-edit-form .button {
+    width: 100%;
   }
 }
