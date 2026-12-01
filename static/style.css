@@ -6403,6 +6403,11 @@ a.board-comment-link:hover {
   margin: 0;
 }
 
+.title-season-form label {
+  /* 28px 的「赛季」在 27.5px 的盒子里会掉成竖排，给标签锁一行。 */
+  white-space: nowrap;
+}
+
 .title-season-form select {
   min-width: 190px;
 }

@@ -428,35 +428,37 @@ html body .site-shell :is(a, button, summary):focus:not(:focus-visible) {
   color: var(--r-warning);
 }
 
-/* 赛季称号徽标：固定称号用品牌绿，自定义称号用金色，一眼能区分来源。
-   排行榜、玩家页、后台与 PWA 共用；文案由 brml/i18n_report/titles.py 提供。 */
+/* 赛季称号徽标：实心牌位——固定称号深绿底、米白字，自定义称号金底。
+   直角是刻意的：站内 4px 小圆角已经属于角色徽章和名次奖牌，牌位用直角
+   才能和它们分开；22px 的高度也比 44px 的按钮矮一档，避免被看成可点控件。
+   排行榜、玩家页与后台共用；文案由 brml/i18n_report/titles.py 提供。 */
 .r-title {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  padding: 2px 9px;
-  border: 1px solid var(--r-brand-line);
-  border-radius: 999px;
-  background: var(--r-brand-soft);
-  color: var(--r-brand-dark);
+  padding: 1px 9px;
+  border: 1px solid var(--r-brand-dark);
+  border-radius: 0;
+  background: var(--r-brand-dark);
+  color: var(--r-surface);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.06em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .r-title.is-lg {
-  padding: 3px 12px;
+  padding: 2px 11px;
   font-size: var(--fs-sm);
 }
 
 .r-title[data-title-key="custom"] {
-  border-color: #e4d2a6;
-  background: var(--r-gold-soft);
-  color: var(--r-gold);
+  border-color: var(--r-gold);
+  background: var(--r-gold);
+  color: var(--r-surface);
 }
 
 /* 表格图例（P0-3） */
