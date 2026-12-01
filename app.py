@@ -29,6 +29,7 @@ from brml.migrations import (
     ensure_meetups_tables,
     ensure_season_honours_table,
     ensure_season_titles_table,
+    ensure_title_catalog,
     ensure_transactions_table,
     ensure_user_avatar_upload_column,
     ensure_user_avatar_column,
@@ -100,6 +101,7 @@ def create_app() -> Flask:
         ensure_transactions_table()
         ensure_season_honours_table()
         ensure_season_titles_table()
+        ensure_title_catalog()
         user_id = session.get("user_id")
         g.user = query_one("select * from users where id = ? and is_deleted = 0", (user_id,)) if user_id else None
         if user_id and g.user is None:

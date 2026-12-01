@@ -117,12 +117,19 @@
               <span class="badge archived">{{ roles[user.role] }}</span>
             </div>
             <small>{{ t('admin.registered_at', email=user.email, role=roles[user.role], created_at=user.created_at) }}</small>
+            {% if current_title and current_title.legacy %}
+              <small class="admin-title-legacy">{{ t('titles.legacy_hint') }}</small>
+            {% endif %}
           </div>
           <div class="admin-user-actions">
             <form method="post" action="{{ url_for('admin_user_title', user_id=user.id) }}" class="title-edit-form">
               <input type="hidden" name="season_id" value="{{ selected_season.id }}">
               <select name="title_key" data-title-key aria-label="{{ t('titles.select_label') }}">
                 <option value="">{{ t('titles.none') }}</option>
+                {% set preset_keys = title_options|map(attribute='key')|list %}
+                {% if current_title and not current_title.custom and current_title.key not in preset_keys %}
+                  <option value="{{ current_title.key }}" selected title="{{ t('titles.legacy_hint') }}">{{ title_text(current_title) }} · {{ t('titles.legacy_suffix') }}</option>
+                {% endif %}
                 {% for option in title_options %}
                   <option value="{{ option.key }}" title="{{ option.description }}"{% if current_title and current_title.key == option.key %} selected{% endif %}>{{ option.label }}</option>
                 {% endfor %}

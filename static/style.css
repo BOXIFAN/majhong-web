@@ -6417,6 +6417,10 @@ a.board-comment-link:hover {
   font-size: 13px;
 }
 
+.admin-title-legacy {
+  color: var(--r-warning);
+}
+
 /* 编辑行用 flex 而不是 grid：自定义输入框默认隐藏，隐藏后剩下的下拉框与
    按钮要能自然靠在一起，grid 会留下一个空轨道。 */
 .title-edit-form {

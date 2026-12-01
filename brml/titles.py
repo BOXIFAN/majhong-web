@@ -3,6 +3,9 @@
 称号以 ``(season_id, user_id)`` 为唯一键，即一个玩家在一个赛季里最多一个称号。
 主页与排行榜只读取「所选赛季」的记录，新赛季启用后不会继承上一季的称号，
 因此「每个赛季自动刷新」不需要定时任务，换季本身就是刷新。
+
+固定目录在 2026-12 扩展为 12 个牌桌梗称号；更早授予的 5 个称号保留为
+``LEGACY_TITLE_KEYS``，只用于继续显示历史记录，后台不再提供新授予。
 """
 
 from __future__ import annotations
@@ -11,15 +14,31 @@ from brml.db import execute, query_all, query_one
 from brml.i18n import translate
 from brml.timeutils import now
 
-# 固定称号目录；顺序即后台下拉框的顺序，也是徽标的展示顺序。
-# 玩家给的五个梗称号 + 一个由管理员自由填写的「自定义」。
+# 固定称号目录；顺序即后台下拉框与图片对照表的顺序。
+# 前 12 个是 2026-12 的新目录，外加一个由管理员自由填写的「自定义」。
 TITLE_KEYS: tuple[str, ...] = (
+    "demon_mode",
+    "boar_rush",
+    "iron_wall",
+    "dora_dragon",
+    "last_to_first",
+    "kokushi_dreamer",
+    "tanyao_express",
+    "dealer_overtime",
+    "last_tile_hunter",
+    "rinshan_regular",
+    "lifetime_of_luck",
+    "yakitori_survivor",
+)
+# 旧目录：新赛季已改授新称号，这些 key 只负责历史记录还能显示原文案。
+LEGACY_TITLE_KEYS: tuple[str, ...] = (
+    "god_realm",
     "chicken_dog",
     "old_turtle",
     "bad_luck_king",
     "wild_boar",
-    "god_realm",
 )
+ALL_TITLE_KEYS: tuple[str, ...] = TITLE_KEYS + LEGACY_TITLE_KEYS
 CUSTOM_TITLE_KEY = "custom"
 
 # 自定义称号的字数上限：徽标要和名字同处一行，超过 10 字在手机上会把名字挤掉。
@@ -42,10 +61,15 @@ def _entry(title_key: str, custom_label: str | None) -> dict | None:
         label = normalize_custom_label(custom_label)
         if not label:
             return None
-        return {"key": CUSTOM_TITLE_KEY, "custom_label": label, "custom": True}
-    if title_key not in TITLE_KEYS:
+        return {"key": CUSTOM_TITLE_KEY, "custom_label": label, "custom": True, "legacy": False}
+    if title_key not in ALL_TITLE_KEYS:
         return None
-    return {"key": title_key, "custom_label": None, "custom": False}
+    return {
+        "key": title_key,
+        "custom_label": None,
+        "custom": False,
+        "legacy": title_key in LEGACY_TITLE_KEYS,
+    }
 
 
 def title_text(entry: dict | None) -> str:
@@ -65,7 +89,10 @@ def title_description(entry: dict | None) -> str:
 
 
 def title_options() -> list[dict]:
-    """后台下拉框用的称号目录，自定义排在固定称号之后。"""
+    """后台下拉框用的称号目录，自定义排在固定称号之后。
+
+    历史称号不进入下拉框；后台模板会为当前记录单独补一项回显。
+    """
     options = [
         {
             "key": key,
@@ -142,7 +169,9 @@ def save_user_title(
             return "custom_required"
         if len(label) > MAX_CUSTOM_LENGTH:
             return "custom_too_long"
-    elif key in TITLE_KEYS:
+    elif key in ALL_TITLE_KEYS:
+        # 历史 key 也允许原样保存：后台对历史称号回显同一选项，管理员不
+        # 改动直接保存时不会被拒绝；下拉框本身只提供新目录。
         label = None
     else:
         return "title_invalid"

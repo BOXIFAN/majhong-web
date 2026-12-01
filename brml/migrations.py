@@ -274,6 +274,33 @@ def ensure_season_titles_table() -> None:
     db.commit()
 
 
+def ensure_title_catalog() -> None:
+    """2026-12 称号目录扩展：把旧「鬼神境」(god_realm) 迁到新 key。
+
+    其余旧称号（chicken_dog 等）保留原 key，继续按历史记录显示，后台可改授。
+    用 app_migrations 记录，保证只跑一次。
+    """
+    migration_name = "title-catalog-2026-12"
+    db = get_db()
+    db.execute(
+        """
+        create table if not exists app_migrations (
+          name text primary key,
+          applied_at text not null
+        )
+        """
+    )
+    if db.execute("select 1 from app_migrations where name = ?", (migration_name,)).fetchone():
+        db.commit()
+        return
+    db.execute("update season_titles set title_key = 'demon_mode' where title_key = 'god_realm'")
+    db.execute(
+        "insert into app_migrations (name, applied_at) values (?, ?)",
+        (migration_name, now()),
+    )
+    db.commit()
+
+
 def ensure_transactions_table() -> None:
     """为部署中的旧数据库补建记账表（幂等）。"""
     db = get_db()

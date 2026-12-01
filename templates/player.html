@@ -19,7 +19,9 @@
           {%- if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{%- elif av.kind == 'preset' %}{{ av.emoji }}{%- else %}{{ av.letter }}{%- endif %}
         </span>
         <h1>{{ user.display_name }}</h1>
-        {{ title_badge(player_title, 'is-lg') }}
+        {% if player_title %}
+          <button type="button" class="r-title is-lg title-trigger" data-title-dialog aria-haspopup="dialog" title="{{ t('titles.dialog_open') }}">{{ title_text(player_title) }}</button>
+        {% endif %}
       </div>
     </div>
     <div class="page-head-actions">
@@ -271,6 +273,19 @@
       </form>
     </section>
   {% endif %}
+
+  {% if player_title %}
+    <dialog class="title-dialog" id="title-dialog" aria-labelledby="title-dialog-title">
+      <p class="title-dialog-kicker">{{ t('titles.dialog_kicker') }}</p>
+      <h2 class="title-dialog-title" id="title-dialog-title">
+        <span class="r-title is-lg" data-title-key="{{ player_title.key }}">{{ title_text(player_title) }}</span>
+      </h2>
+      <p class="title-dialog-desc">{{ title_description(player_title) }}</p>
+      <form method="dialog" class="title-dialog-actions">
+        <button class="button" type="submit">{{ t('titles.dialog_close') }}</button>
+      </form>
+    </dialog>
+  {% endif %}
 </div>
 
 <script>
@@ -286,6 +301,17 @@
     } else if (desktop.addListener) {
       desktop.addListener(sync);
     }
+  })();
+
+  // 点击称号弹出含义：原生 dialog，Esc 与点击遮罩关闭，焦点交给浏览器管理。
+  (function () {
+    var trigger = document.querySelector('[data-title-dialog]');
+    var dialog = document.getElementById('title-dialog');
+    if (!trigger || !dialog || typeof dialog.showModal !== 'function') { return; }
+    trigger.addEventListener('click', function () { dialog.showModal(); });
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) { dialog.close(); }
+    });
   })();
 </script>
 {% endblock %}
