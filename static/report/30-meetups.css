@@ -312,6 +312,13 @@
   padding: 0 16px;
 }
 
+/* 主按钮（邮件）默认是块级，文字会贴顶；和次按钮一样做垂直居中。 */
+.meetup-empty-actions .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .meetup-empty-contact {
   margin: 0;
   color: var(--r-muted);
