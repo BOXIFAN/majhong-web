@@ -1,0 +1,972 @@
+/* ==========================================================================
+   02 赛场印刷 / Tournament Press — 对局列表 / 录入 / 编辑 / 详情
+   --------------------------------------------------------------------------
+   归属：子智能体 B（press-pages）
+   覆盖范围：
+     1. 列表（templates/matches.html）：页头 + 赛季筛选、按天分组的时间线、
+        对局行、分页、空态
+     2. 录入 / 编辑（match_form.html / match_edit.html）：自动时间与类型、
+        四家座位卡（东 / 南 / 西 / 北）、终局点数与罚点、总分校验条、吸底提交
+     3. 详情（match_detail.html）：返回与前后场、身份事实条、赛果表、
+        罚则摘要、管理操作
+   规则：
+     1. 所有选择器以 html[data-theme="press"] 开头，默认主题零影响；
+     2. 在 static/style.css 与 static/report/*.css 之后加载，靠层叠顺序覆盖；
+     3. 只用 --p-* token，不重定义 --p-* / --r-*；
+     4. 通用按钮 / 表单控件 / 表格 / 分页由 10-press-shell.css 负责，
+        这里只写 .match* / .seat* 这类本页专属结构。
+   ========================================================================== */
+
+/* ==========================================================================
+   一、列表页
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1.1 页头：标题 + 场次说明 + 赛季筛选
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-page-head {
+  align-items: flex-end;
+  gap: var(--p-sp-3) var(--p-sp-5);
+  margin-bottom: 0;
+  padding-bottom: var(--p-sp-3);
+  border-bottom: 2px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .match-page-head h1 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .match-page-sub {
+  gap: var(--p-sp-1);
+  margin: var(--p-sp-2) 0 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+}
+
+html[data-theme="press"] .match-page-scope {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .match-page-sub-sep {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .match-season-form {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .match-season-form label {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .match-season-form select {
+  min-width: 220px;
+  min-height: 44px;
+  padding: 0 var(--p-sp-6) 0 var(--p-sp-3);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background-color: var(--p-paper-2);
+  background-image: linear-gradient(45deg, transparent 50%, var(--p-ink) 50%),
+    linear-gradient(135deg, var(--p-ink) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  letter-spacing: 0.02em;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html[data-theme="press"] .match-season-form select:hover {
+  border-color: var(--p-red);
+}
+
+html[data-theme="press"] .match-season-form select:focus-visible {
+  outline: 2px solid var(--p-red);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   1.2 时间线：日期小标题（等宽 + 8px 朱红方块 + 右侧细线）
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-timeline {
+  padding-top: var(--p-sp-2);
+}
+
+html[data-theme="press"] .match-day + .match-day {
+  margin-top: var(--p-sp-5);
+}
+
+html[data-theme="press"] .match-day-label {
+  gap: var(--p-sp-2);
+  margin: 0;
+  padding-bottom: var(--p-sp-1);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+/* 日期前的朱红小方块是纯装饰（日期文字仍在 h2 里），不承载信息。 */
+html[data-theme="press"] .match-day-label::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--p-red);
+}
+
+html[data-theme="press"] .match-day-label::after {
+  height: 1px;
+  background: var(--p-rule);
+}
+
+html[data-theme="press"] .match-day-rows li + li {
+  border-top: 1px solid var(--p-rule);
+}
+
+/* --------------------------------------------------------------------------
+   1.3 对局行：时间 → 类型 → 牌手摘要 → 裁判 → 箭头
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-row {
+  gap: var(--p-sp-4);
+  min-height: 56px;
+  padding: var(--p-sp-2) var(--p-sp-2) var(--p-sp-2) var(--p-sp-1);
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  transition: background 120ms ease;
+}
+
+html[data-theme="press"] .match-row:hover {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .match-row-time {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-base);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+html[data-theme="press"] .match-row:hover .match-row-time {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .match-row-type {
+  padding: 3px var(--p-sp-2);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .match-row-type.is-meetup {
+  border-color: var(--p-red);
+  background: transparent;
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .match-row-summary {
+  gap: var(--p-sp-1);
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .match-row-winner {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+/* 排名点数的正负不额外上色：印刷主题里朱红只留给「当前 / 线 / 印章」，
+   点数用字重区分即可（正分加粗、负分常规）。 */
+html[data-theme="press"] .match-row-points {
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .match-row-points.is-positive {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .match-row-others,
+html[data-theme="press"] .match-row-sep {
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .match-row-nodata {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .match-row-referee {
+  color: var(--p-ink-38);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .match-row-arrow {
+  color: var(--p-ink-38);
+  font-size: var(--p-fs-base);
+}
+
+html[data-theme="press"] .match-row:hover .match-row-arrow {
+  color: var(--p-red);
+}
+
+/* --------------------------------------------------------------------------
+   1.4 分页：方框页码，当前页墨底纸字
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-pagination {
+  margin-top: var(--p-sp-6);
+  padding-top: var(--p-sp-4);
+  border-top: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .match-page-step {
+  min-height: 44px;
+  padding: 0 var(--p-sp-3);
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .match-page-step:hover {
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+html[data-theme="press"] .match-page-step.is-disabled,
+html[data-theme="press"] .match-page-step.is-disabled:hover {
+  border-color: var(--p-rule);
+  background: transparent;
+  color: var(--p-ink-38);
+}
+
+html[data-theme="press"] .match-page-number {
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-weight: 500;
+}
+
+html[data-theme="press"] a.match-page-number:hover {
+  border-color: var(--p-ink);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .match-page-number.is-current {
+  border-color: var(--p-ink);
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+/* --------------------------------------------------------------------------
+   1.5 空态：墨框纸底，不要再套浅色圆角卡
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-empty {
+  padding: var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   二、录入 / 编辑表单
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   2.1 元信息条：自动时间 + 类型 + 备注（三列）
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-entry-form .match-entry-meta {
+  gap: var(--p-sp-4);
+  padding: var(--p-sp-4);
+  border-top: 2px solid var(--p-ink);
+}
+
+html[data-theme="press"] .match-entry-meta .automatic-time {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .match-entry-meta .automatic-time > span {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .match-entry-meta .automatic-time strong {
+  min-height: 44px;
+  padding: 0 var(--p-sp-3);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .match-entry-meta .automatic-time small {
+  color: var(--p-ink-38);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+}
+
+/* 字段标签统一成等宽小标签；输入框本身由 10-press-shell.css 负责方框与 44px */
+html[data-theme="press"] .match-entry-form label {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .match-entry-form label :is(input, select) {
+  color: var(--p-ink);
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-sm);
+}
+
+/* --------------------------------------------------------------------------
+   2.2 四家座位卡：2px 上框线 + 风向大字（东 / 南 / 西 / 北）
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-entry-form .player-entry-grid {
+  gap: var(--p-sp-3);
+  margin-bottom: 0;
+}
+
+html[data-theme="press"] .match-entry-form .entry-card {
+  gap: var(--p-sp-3);
+  padding: var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-top-width: 3px;
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .match-entry-form .seat-heading {
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--p-sp-2);
+  margin: 0;
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .match-entry-form .seat-heading > span {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+/* 风向字（东 / 南 / 西 / 北）来自模板的 <small>，是真正的信息，不是装饰。 */
+html[data-theme="press"] .match-entry-form .seat-heading small {
+  color: var(--p-red);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+html[data-theme="press"] .match-entry-form .entry-card input,
+html[data-theme="press"] .match-entry-form .entry-card select {
+  min-height: 44px;
+}
+
+/* 终局点数是这张卡的主角：等宽大字、右对齐、带千分位 */
+html[data-theme="press"] .match-entry-form .score-input {
+  min-height: 52px;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+html[data-theme="press"] .match-entry-form .score-input:focus-visible {
+  outline: 2px solid var(--p-red);
+  outline-offset: 1px;
+}
+
+/* --------------------------------------------------------------------------
+   2.3 总分校验条：黑底等宽数字，底边 3px 朱红；不平账时整条变朱红
+   （.invalid 由 static/app.js 切换）
+   -------------------------------------------------------------------------- */
+
+/* 录入表是一张「计分纸」：总分条与提交按钮放回文档流（默认主题里它们
+   吸底浮在表单上，会盖住第 4 家的分数与罚点输入框）。 */
+html[data-theme="press"] .match-entry-form .score-meter {
+  position: static;
+  margin-top: var(--p-sp-3);
+  padding: var(--p-sp-3) var(--p-sp-4);
+  border-radius: var(--p-radius);
+  border-bottom: 3px solid var(--p-red);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  box-shadow: none;
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .match-entry-form .score-meter strong {
+  color: var(--p-red-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .match-entry-form .score-meter > span:last-child {
+  color: var(--p-paper);
+  opacity: 0.78;
+}
+
+html[data-theme="press"] .match-entry-form .score-meter.invalid {
+  border-bottom-color: var(--p-ink);
+  background: var(--p-red);
+  color: var(--p-red-ink);
+}
+
+html[data-theme="press"] .match-entry-form .score-meter.invalid strong,
+html[data-theme="press"] .match-entry-form .score-meter.invalid > span:last-child {
+  color: var(--p-red-ink);
+  opacity: 1;
+}
+
+/* 吸底提交：印刷主题给主按钮加 3px 硬偏移阴影，像一枚盖章 */
+html[data-theme="press"] .match-entry-form .sticky-save {
+  position: static;
+  justify-self: end;
+  min-height: 48px;
+  margin-top: var(--p-sp-3);
+  box-shadow: 3px 3px 0 var(--p-red);
+}
+
+/* ==========================================================================
+   三、对局详情
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   3.1 返回 / 上一场 / 下一场
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-back {
+  min-height: 44px;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .match-back:hover {
+  color: var(--p-red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-theme="press"] .match-step {
+  min-height: 44px;
+  padding: var(--p-sp-1) var(--p-sp-3);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .match-step:hover {
+  border-color: var(--p-red);
+  background: transparent;
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .match-step.is-disabled,
+html[data-theme="press"] .match-step.is-disabled:hover {
+  border: 1px dotted var(--p-rule);
+  background: transparent;
+  color: var(--p-ink-38);
+}
+
+html[data-theme="press"] .match-step-label {
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .match-step-time {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .match-step-dir {
+  color: var(--p-ink-38);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .match-step:hover .match-step-dir {
+  color: var(--p-red);
+}
+
+/* --------------------------------------------------------------------------
+   3.2 标题 + 身份事实条（桌子 / 人数 / 赛季 / 裁判）
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-detail-head h1 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="press"] .match-detail-sub {
+  margin: var(--p-sp-2) 0 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .match-facts {
+  border: 1px solid var(--p-rule-strong);
+  border-top: 3px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .match-fact {
+  gap: var(--p-sp-1);
+  padding: var(--p-sp-2) var(--p-sp-3);
+}
+
+html[data-theme="press"] .match-fact + .match-fact {
+  border-left: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .match-fact dt {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .match-fact dd {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   3.3 赛果 / 罚则：两条 2px 墨线分节，不套卡片圆角
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .match-score-card,
+html[data-theme="press"] .match-penalty-card {
+  padding: var(--p-sp-3) 0 0;
+  border: 0;
+  border-top: 2px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .match-card-head {
+  margin-bottom: var(--p-sp-2);
+}
+
+html[data-theme="press"] .match-card-head h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .match-unit-chip {
+  min-height: 0;
+  padding: 2px var(--p-sp-2);
+  border: 1px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .match-unit-chip.is-warning {
+  border-color: var(--p-red);
+  background: var(--p-red-soft);
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .match-score-table th {
+  padding: var(--p-sp-2) var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .match-score-table td {
+  padding: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .match-score-table tbody tr:last-child td {
+  border-bottom: 2px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .match-score-table tbody tr.is-winner {
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .match-score-table tbody tr.is-winner:hover {
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .match-placement {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .match-placement-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--p-radius);
+  background: var(--p-red);
+  color: var(--p-red-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .match-player {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .match-player:hover {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .match-score-table td.match-seat {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .match-final-score {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-base);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+html[data-theme="press"] .match-points {
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-weight: 500;
+}
+
+html[data-theme="press"] .match-points.is-positive {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .match-points.is-negative {
+  color: var(--p-ink-55);
+}
+
+html[data-theme="press"] .match-penalty-cell {
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .match-penalty-amount {
+  color: var(--p-red);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .match-none {
+  color: var(--p-ink-38);
+}
+
+html[data-theme="press"] .match-score-note {
+  max-width: 68ch;
+  margin: var(--p-sp-3) 0 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .match-penalty-item {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .match-penalty-who strong {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .match-penalty-who span {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .match-penalty-reason {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+/* 无罚则：墨框方章 + 纸底对勾，替代默认的朱红圆点 */
+html[data-theme="press"] .match-penalty-empty-icon {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .match-penalty-empty strong {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .match-penalty-empty p {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.7;
+}
+
+/* ==========================================================================
+   四、响应式：沿用 report/40-matches.css 的断点与重排，只调节奏与字号
+   ========================================================================== */
+
+@media (max-width: 1180px) {
+  html[data-theme="press"] .match-page-head h1,
+  html[data-theme="press"] .match-detail-head h1 {
+    font-size: var(--p-fs-xl);
+    letter-spacing: 0.03em;
+  }
+
+  html[data-theme="press"] .match-entry-form .score-input {
+    font-size: var(--p-fs-lg);
+  }
+}
+
+@media (max-width: 1040px) {
+  html[data-theme="press"] .match-row {
+    row-gap: 0;
+    padding-block: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .match-row-type {
+    align-self: start;
+  }
+
+  html[data-theme="press"] .match-row-referee {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="press"] .match-page-head {
+    align-items: flex-start;
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .match-season-form {
+    width: 100%;
+  }
+
+  html[data-theme="press"] .match-season-form select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* 详情事实条在窄屏是 2×2；report 用浅色内线，这里换成墨线 */
+  html[data-theme="press"] .match-fact:nth-child(even) {
+    border-left: 1px solid var(--p-rule);
+  }
+
+  html[data-theme="press"] .match-fact:nth-child(n + 3) {
+    border-top: 1px solid var(--p-rule);
+  }
+
+  html[data-theme="press"] .match-entry-form .match-entry-meta {
+    padding: var(--p-sp-3);
+  }
+}
+
+@media (max-width: 640px) {
+  html[data-theme="press"] .match-pagination {
+    margin-top: var(--p-sp-5);
+  }
+
+  html[data-theme="press"] .match-page-step {
+    justify-content: center;
+    border-color: var(--p-rule-strong);
+    background: transparent;
+  }
+
+  html[data-theme="press"] .match-page-step.is-disabled,
+  html[data-theme="press"] .match-page-step.is-disabled:hover {
+    border-color: var(--p-rule);
+  }
+
+  html[data-theme="press"] .match-score-table th,
+  html[data-theme="press"] .match-score-table td {
+    padding: var(--p-sp-2) var(--p-sp-1);
+  }
+}
+
+@media (max-width: 480px) {
+  /* 390px 下 6 列赛果表会横向溢出。保留「结算积分」、隐藏「已计入罚点」：
+     每人的罚分在下方「罚则摘要」里仍有明细（与 report CSS 在 380 的既有取舍一致，
+     这里只是把断点提到 480 并改为隐藏罚点列而不是结算列）。 */
+  html[data-theme="press"] .match-score-table th:nth-child(6),
+  html[data-theme="press"] .match-score-table td:nth-child(6) {
+    display: none;
+  }
+
+  html[data-theme="press"] .match-score-table th:nth-child(5),
+  html[data-theme="press"] .match-score-table td:nth-child(5) {
+    display: table-cell;
+  }
+
+  html[data-theme="press"] .match-score-table th,
+  html[data-theme="press"] .match-score-table td {
+    padding-inline: var(--p-sp-1);
+  }
+
+  /* 编辑页的「取消 + 保存并重算」在窄屏被挤成两行：让按钮吃掉剩余宽度，
+     取消固定在左侧同一行 */
+  html[data-theme="press"] .match-entry-form .form-actions {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .match-entry-form .form-actions .sticky-save {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  html[data-theme="press"] .match-entry-form .form-actions .ghost-link {
+    flex: none;
+  }
+
+  /* 摘要换行时行尾会只剩一个「·」；分隔点本身是 aria-hidden 的纯装饰，
+     窄屏直接去掉，让「获胜者」与「其余牌手」各占一行。 */
+  html[data-theme="press"] .match-row-sep {
+    display: none;
+  }
+
+  html[data-theme="press"] .match-row-others {
+    flex-basis: 100%;
+  }
+
+  html[data-theme="press"] .match-detail-head h1 {
+    font-size: var(--p-fs-xl);
+  }
+
+  html[data-theme="press"] .match-score-table th,
+  html[data-theme="press"] .match-score-table td {
+    font-size: var(--p-fs-xs);
+  }
+
+  html[data-theme="press"] .match-final-score {
+    font-size: var(--p-fs-sm);
+  }
+
+  html[data-theme="press"] .match-entry-form .seat-heading small {
+    font-size: var(--p-fs-lg);
+  }
+}

@@ -51,6 +51,13 @@ from brml.routes.experiment import register_routes as register_experiment_routes
 from brml.routes.mobile import register_routes as register_mobile_routes
 from brml.routes.seasons import register_routes as register_season_routes
 from brml.routes.honours import register_routes as register_honours_routes
+from brml.routes.theme import register_routes as register_theme_routes
+from brml.theme import (
+    THEME_COLORS,
+    THEME_STYLESHEETS,
+    resolve_theme,
+    theme_switch_url,
+)
 from brml.match_service import current_season, match_type_label
 from brml.rules import FIELD_LABELS, RULE_LABELS
 from brml.titles import title_description, title_text
@@ -111,6 +118,7 @@ def create_app() -> Flask:
     def inject_globals() -> dict:
         season = current_season()
         locale = get_locale()
+        theme = resolve_theme()
         return {
             "current_user": g.get("user"),
             "roles": ROLE_LABELS[locale],
@@ -126,6 +134,11 @@ def create_app() -> Flask:
             "avatar_meta": avatar_meta,
             "site_version": SITE_VERSION,
             "is_mobile_app": request.path.startswith("/app"),
+            # 主题：Web 端模板用；PWA 壳有自己的浅色 / 深色切换，不读这些变量。
+            "theme": theme,
+            "theme_stylesheets": THEME_STYLESHEETS[theme],
+            "theme_color": THEME_COLORS[theme],
+            "theme_switch_url": theme_switch_url,
         }
 
     # 404 品牌化：Flask 默认英文页没有导航、没有语言切换（报告 P1-10 / 可用性 11）。
@@ -185,6 +198,8 @@ def create_app() -> Flask:
     register_finance_routes(app)
 
     register_mobile_routes(app)
+
+    register_theme_routes(app)
 
     register_experiment_routes(app)
 

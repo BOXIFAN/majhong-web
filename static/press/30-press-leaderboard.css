@@ -1,0 +1,646 @@
+/* ==========================================================================
+   02 赛场印刷 / Tournament Press — 排行榜（templates/leaderboard.html）
+   --------------------------------------------------------------------------
+   归属：子智能体 B（press-pages）
+   覆盖范围：
+     1. 页头：标题、赛季状态行、赛季下拉（对齐表格右缘）
+     2. 决赛资格横条：黑底提示条 + 朱红标签 + 登录 CTA
+     3. 图例 / 排序说明工具条
+     4. 12 人长表：2px 上框线、细线分行、等宽数字、前 4 朱红竖标、
+        末 4 朱红底、决赛线 / 烧鸟线虚线
+     5. 移动端两行表（沿用 report/20-leaderboard.css 的 flex 布局，
+        只改字体 / 颜色 / 线，不重排结构）
+   规则：
+     1. 所有选择器以 html[data-theme="press"] 开头，默认主题零影响；
+     2. 本文件在 static/style.css 与 static/report/*.css 之后加载，靠层叠顺序覆盖；
+     3. 只用 --p-* token，不写近似色 / 近似字号，不重定义任何 --p-* / --r-*；
+     4. 通用组件（.panel 之外的 .r-link / .r-empty / 状态胶囊 / 按钮）由
+        10-press-shell.css 负责，这里只做排行榜容器内的局部差异。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 页头：标题 + 赛季元信息 + 赛季下拉
+   .lb-page 的 --lb-panel-pad 是 report CSS 用来对齐「赛季控件右缘 = 表格右缘」
+   的内边距变量；排行榜在这里变成无内边距的通栏表格，所以把它归零。
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .lb-page {
+  --lb-panel-pad: 0px;
+}
+
+html[data-theme="press"] .lb-page .page-head.row.season-filter-page.lb-head {
+  align-items: flex-end;
+  gap: var(--p-sp-3);
+  padding: 0 0 var(--p-sp-3);
+  border-bottom: 2px solid var(--p-rule-strong);
+  text-align: left;
+}
+
+html[data-theme="press"] .lb-head-copy {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .lb-head-copy h1 {
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .lb-head-meta {
+  gap: var(--p-sp-1) var(--p-sp-3);
+  margin: 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .lb-head-meta .lb-season-current {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .lb-season-form {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .lb-season-label {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .lb-season-control {
+  width: 280px;
+}
+
+/* report CSS 用 ::after 画了圆角感的下拉箭头，印刷主题改用硬边三角（见下方
+   #lb-season-select 的渐变背景），这里把箭头隐藏。 */
+html[data-theme="press"] .lb-season-control::after {
+  display: none;
+}
+
+html[data-theme="press"] #lb-season-select {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 var(--p-sp-6) 0 var(--p-sp-3);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background-color: var(--p-paper-2);
+  background-image: linear-gradient(45deg, transparent 50%, var(--p-ink) 50%),
+    linear-gradient(135deg, var(--p-ink) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html[data-theme="press"] #lb-season-select:hover {
+  border-color: var(--p-red);
+}
+
+html[data-theme="press"] #lb-season-select:focus-visible {
+  outline: 2px solid var(--p-red);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   2. 决赛资格横条：黑底纸字 + 朱红标签，替代默认的圆角浅色卡
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .lb-finals-bar {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--p-sp-3) var(--p-sp-5);
+  min-height: 0;
+  margin: var(--p-sp-4) 0 var(--p-sp-5);
+  padding: var(--p-sp-3) var(--p-sp-4);
+  border: 0;
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .lb-finals-copy {
+  gap: var(--p-sp-1) var(--p-sp-3);
+}
+
+html[data-theme="press"] .lb-finals-title {
+  margin: 0;
+  padding: 3px var(--p-sp-2);
+  border-radius: var(--p-radius);
+  background: var(--p-red);
+  color: var(--p-red-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+html[data-theme="press"] .lb-finals-main {
+  color: var(--p-paper);
+  font-size: var(--p-fs-sm);
+  line-height: 1.65;
+}
+
+html[data-theme="press"] .lb-finals-sep {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .lb-finals-cup {
+  color: var(--p-red-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .lb-finals-note {
+  color: var(--p-paper);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.02em;
+  opacity: 0.72;
+}
+
+html[data-theme="press"] .lb-finals-cta {
+  min-height: 44px;
+  padding: 0 var(--p-sp-4);
+  border-radius: var(--p-radius);
+  background: var(--p-paper);
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .lb-finals-cta:hover {
+  background: var(--p-red);
+  color: var(--p-red-ink);
+}
+
+html[data-theme="press"] .lb-finals-cta:focus-visible {
+  outline: 2px solid var(--p-paper);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   3. 工具条：图例（决赛席位 / 烧鸟区色块）+ 排序说明
+   色块与表格行底色同源：朱红实色 = 决赛线以上，朱红浅底 = 烧鸟区。
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .lb-page .panel.lb-board-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .lb-board-tools {
+  gap: var(--p-sp-2) var(--p-sp-4);
+  margin: 0;
+  padding: var(--p-sp-3) 0 var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .lb-legend {
+  gap: var(--p-sp-2) var(--p-sp-4);
+  margin: 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+html[data-theme="press"] .lb-legend li {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .lb-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--p-radius);
+}
+
+html[data-theme="press"] .lb-legend .is-finals {
+  border: 1px solid var(--p-red);
+  background: var(--p-red);
+}
+
+html[data-theme="press"] .lb-legend .is-bottom {
+  border: 1px solid var(--p-red);
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .lb-board-note {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   4. 排名长表：2px 上框线 / 1px 表头线 / 细线分行 / 等宽数字
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .lb-page .lb-table-wrap {
+  margin: 0;
+  padding: 0;
+  /* 通栏表格直接印在纸面上，不再套一层浅色底（10-press-shell.css 的
+     .table-wrap 给的是 paper-2 底，这里按页撤掉）。 */
+  background: transparent;
+}
+
+html[data-theme="press"] .lb-table thead th {
+  padding: var(--p-sp-2);
+  border-top: 2px solid var(--p-ink);
+  border-bottom: 1px solid var(--p-ink);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+html[data-theme="press"] .lb-table thead th:first-child,
+html[data-theme="press"] .lb-table tbody td:first-child {
+  padding-left: 0;
+}
+
+/* 通栏表格贴到容器右缘时，末列数字会正好压在边界上；留 8px 让等宽数字
+   和墨线之间有呼吸位（左缘贴边、右缘留白是报纸成绩栏的常规处理）。 */
+html[data-theme="press"] .lb-table thead th:last-child,
+html[data-theme="press"] .lb-table tbody td:last-child {
+  padding-right: var(--p-sp-2);
+}
+
+html[data-theme="press"] .lb-table tbody td {
+  padding: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  line-height: 1.45;
+}
+
+/* 决赛席位：整行保持纸底，靠名次列的朱红竖标与切线区分；
+   烧鸟区：整行朱红浅底，与图例色块同色。 */
+html[data-theme="press"] .lb-table tbody tr.top-rank {
+  background: transparent;
+}
+
+html[data-theme="press"] .lb-table tbody tr.low-rank {
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .lb-table tbody tr.top-rank:hover {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .lb-table tbody tr:not(.top-rank):not(.low-rank):hover {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .lb-table tbody tr.low-rank:hover {
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .lb-table tbody tr.lb-cut-row:hover {
+  background: transparent;
+}
+
+/* 末位数据行压一条 2px 墨线收口，长表看起来像报纸的成绩栏。 */
+html[data-theme="press"] .lb-table tbody tr:last-child td {
+  border-bottom: 2px solid var(--p-ink);
+}
+
+/* 名次列 */
+html[data-theme="press"] .lb-table td.lb-rank {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  letter-spacing: 0.02em;
+}
+
+/* 前 4：名次数字左侧 3px 朱红竖标（替代默认渐变圆角徽章）。
+   style.css 给 .rank-no-badge 加了入场弹跳动画，名次属于信息本身，这里关掉。 */
+html[data-theme="press"] .lb-table tbody tr.top-rank td.lb-rank .rank-no-badge {
+  display: inline-block;
+  min-width: 0;
+  height: auto;
+  padding: 2px 0 2px var(--p-sp-2);
+  border-radius: var(--p-radius);
+  background: none;
+  box-shadow: inset 3px 0 0 var(--p-red);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  line-height: 1.4;
+  animation: none;
+}
+
+/* 玩家列：头像做成墨线方框，名字用中文无衬线加粗 */
+html[data-theme="press"] .lb-table td.lb-player {
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .lb-table .lb-player .rank-identity {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .lb-table .rank-avatar {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  /* 预设头像在模板里写了内联背景色（深蓝 / 深红），表情符号在墨色字下
+     对比度只有 2.14:1；印刷主题把头像统一压成纸底墨框。内联 style 只能
+     用 !important 覆盖，这是本文件唯一的使用点。 */
+  background: var(--p-paper-3) !important;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .lb-table .rank-name {
+  color: var(--p-ink);
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+html[data-theme="press"] .lb-table .rank-player:hover .rank-name,
+html[data-theme="press"] .lb-table .rank-player:focus-visible .rank-name {
+  color: var(--p-red);
+}
+
+/* 数值列：积分是主角（16px），场次 / 均顺 / 率值降一档 */
+html[data-theme="press"] .lb-table td.lb-points {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .lb-table td.lb-matches,
+html[data-theme="press"] .lb-table td.lb-avg {
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .lb-table td.lb-rate {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .lb-table .lb-th-note {
+  color: var(--p-ink-38);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+}
+
+/* 切线：决赛线 / 烧鸟线 = 朱红虚线 + 等宽小字标签 */
+html[data-theme="press"] .lb-table tbody tr.lb-cut-row td {
+  padding: 0;
+  border-bottom: 0;
+}
+
+html[data-theme="press"] .lb-cut-inner {
+  gap: var(--p-sp-2);
+  padding: var(--p-sp-2) 0;
+}
+
+html[data-theme="press"] .lb-cut-line {
+  border-top: 1px dashed var(--p-red);
+}
+
+html[data-theme="press"] .lb-cut-label {
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------------------------
+   5. 移动端：沿用 report/20-leaderboard.css 已排好的「每人两行」flex 表，
+      这里只换印刷主题的字体 / 线 / 色，并把列宽调回适合等宽数字的版本。
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  /* 窄屏 .page-head 变成纵向排列（style.css 的移动端规则），这里必须把
+     对齐改回左对齐，否则标题块会收成内容宽并被推到右侧。 */
+  html[data-theme="press"] .lb-page .page-head.row.season-filter-page.lb-head {
+    align-items: flex-start;
+  }
+
+  html[data-theme="press"] .lb-head-copy {
+    width: 100%;
+  }
+
+  html[data-theme="press"] .lb-head-copy h1 {
+    font-size: var(--p-fs-xl);
+    letter-spacing: 0.03em;
+  }
+
+  html[data-theme="press"] .lb-season-form {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  html[data-theme="press"] .lb-season-control {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  html[data-theme="press"] .lb-finals-bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--p-sp-3);
+    padding: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .lb-finals-title {
+    font-size: var(--p-fs-xs);
+  }
+
+  html[data-theme="press"] .lb-finals-state {
+    text-align: left;
+  }
+
+  html[data-theme="press"] .lb-finals-cta {
+    width: 100%;
+  }
+
+  /* 吸顶的图例条与表头都用纸底，否则会透出下面的行 */
+  html[data-theme="press"] .lb-board-tools {
+    background: var(--p-paper);
+  }
+
+  html[data-theme="press"] .lb-table thead {
+    background: var(--p-paper);
+  }
+
+  html[data-theme="press"] .lb-table thead th {
+    padding: var(--p-sp-2) var(--p-sp-1);
+    background: var(--p-paper);
+    font-size: var(--p-fs-xs);
+    letter-spacing: 0.08em;
+  }
+
+  html[data-theme="press"] .lb-table thead th:first-child,
+  html[data-theme="press"] .lb-table tbody td:first-child {
+    padding-left: 0;
+  }
+
+  html[data-theme="press"] .lb-table tbody tr {
+    border-bottom: 1px solid var(--p-rule);
+  }
+
+  html[data-theme="press"] .lb-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  html[data-theme="press"] .lb-table tbody tr:last-child {
+    border-bottom: 2px solid var(--p-ink);
+  }
+
+  html[data-theme="press"] .lb-table tbody td {
+    padding: 0 var(--p-sp-1);
+    font-size: var(--p-fs-sm);
+  }
+
+  html[data-theme="press"] .lb-table td.lb-player {
+    font-size: var(--p-fs-sm);
+  }
+
+  html[data-theme="press"] .lb-table td.lb-points {
+    font-size: var(--p-fs-base);
+  }
+
+  /* 第一行：# 玩家 积分 场次 均顺 的固定列宽（等宽数字放得下） */
+  html[data-theme="press"] .lb-table .lb-col-rank,
+  html[data-theme="press"] .lb-table tbody td.lb-rank {
+    flex: 0 0 34px;
+  }
+
+  html[data-theme="press"] .lb-table .lb-col-points,
+  html[data-theme="press"] .lb-table tbody td.lb-points {
+    flex: 0 0 64px;
+  }
+
+  html[data-theme="press"] .lb-table .lb-col-matches,
+  html[data-theme="press"] .lb-table tbody td.lb-matches {
+    flex: 0 0 44px;
+  }
+
+  html[data-theme="press"] .lb-table .lb-col-avg,
+  html[data-theme="press"] .lb-table tbody td.lb-avg {
+    flex: 0 0 44px;
+  }
+
+  /* 两行表里第一行的视觉末列是「均顺」，末列留白要加在它身上
+     （DOM 里最后一位是第二行的一位率 / 四位率）。 */
+  html[data-theme="press"] .lb-table thead th.lb-col-avg,
+  html[data-theme="press"] .lb-table tbody td.lb-avg {
+    padding-right: var(--p-sp-2);
+  }
+
+  /* 第二行：一位 / 四位率，12px 等宽小字 */
+  html[data-theme="press"] .lb-table tbody td.lb-rate {
+    padding-top: var(--p-sp-1);
+    color: var(--p-ink-55);
+    font-size: var(--p-fs-xs);
+  }
+
+  html[data-theme="press"] .lb-table tbody td.lb-rate-first {
+    margin-left: 34px;
+  }
+
+  html[data-theme="press"] .lb-table tbody tr.lb-cut-row {
+    border-bottom: 0;
+  }
+
+  html[data-theme="press"] .lb-cut-inner {
+    padding: var(--p-sp-2) 0;
+  }
+
+  html[data-theme="press"] .lb-legend {
+    letter-spacing: 0.02em;
+  }
+}
+
+/* 320–380px：再压一档列宽，保证 12 人表不横向溢出、姓名不断成两行 */
+@media (max-width: 380px) {
+  html[data-theme="press"] .lb-table tbody td {
+    padding: 0 2px;
+  }
+
+  html[data-theme="press"] .lb-table .lb-col-rank,
+  html[data-theme="press"] .lb-table tbody td.lb-rank {
+    flex: 0 0 26px;
+  }
+
+  html[data-theme="press"] .lb-table .lb-col-points,
+  html[data-theme="press"] .lb-table tbody td.lb-points {
+    flex: 0 0 52px;
+    font-size: var(--p-fs-sm);
+  }
+
+  html[data-theme="press"] .lb-table .lb-col-matches,
+  html[data-theme="press"] .lb-table tbody td.lb-matches {
+    flex: 0 0 34px;
+    font-size: var(--p-fs-xs);
+  }
+
+  html[data-theme="press"] .lb-table .lb-col-avg,
+  html[data-theme="press"] .lb-table tbody td.lb-avg {
+    flex: 0 0 34px;
+    font-size: var(--p-fs-xs);
+  }
+
+  html[data-theme="press"] .lb-table tbody td.lb-rate-first {
+    margin-left: 26px;
+  }
+
+  html[data-theme="press"] .lb-table .rank-avatar {
+    width: 24px;
+    height: 24px;
+  }
+}

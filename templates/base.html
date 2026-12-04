@@ -4,13 +4,20 @@
 {% macro footer_link(href, label) -%}
   <a href="{{ href }}">{{ label }}</a>
 {%- endmacro %}
+{# 主题切换：写 cookie 后回到当前页；样式由各主题自己的样式分片负责。 #}
+{% macro theme_switch() -%}
+  <div class="theme-switch" aria-label="{{ t('theme.switch') }}">
+    <a class="{{ 'active' if theme == 'default' else '' }}" href="{{ theme_switch_url('default') }}"{% if theme == 'default' %} aria-current="true"{% endif %}>{{ t('theme.name_default') }}</a>
+    <a class="{{ 'active' if theme == 'press' else '' }}" href="{{ theme_switch_url('press') }}"{% if theme == 'press' %} aria-current="true"{% endif %}>{{ t('theme.name_press') }}</a>
+  </div>
+{%- endmacro %}
 <!doctype html>
-<html lang="{{ 'zh-CN' if locale == 'zh' else 'en' }}">
+<html lang="{{ 'zh-CN' if locale == 'zh' else 'en' }}" data-theme="{{ theme }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="{{ t('meta.description') }}">
-    <meta name="theme-color" content="#f4f6f2">
+    <meta name="theme-color" content="{{ theme_color }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Brisbane Riichi Mahjong League">
     <meta property="og:title" content="{{ self.title() }}">
@@ -22,6 +29,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='report/00-base.css') }}">
     {% block report_css %}{% endblock %}
+    {# 主题样式分片必须最后加载：靠层叠顺序覆盖默认主题，不需要 !important。 #}
+    {% for sheet in theme_stylesheets %}
+    <link rel="stylesheet" href="{{ url_for('static', filename=sheet) }}">
+    {% endfor %}
     <script defer src="{{ url_for('static', filename='app.js') }}"></script>
   </head>
   <body>
@@ -83,6 +94,7 @@
           <a class="{{ 'active' if locale == 'zh' else '' }}" href="{{ url_for('set_language', locale='zh') }}">中</a>
           <a class="{{ 'active' if locale == 'en' else '' }}" href="{{ url_for('set_language', locale='en') }}">EN</a>
         </div>
+        {{ theme_switch() }}
         <div class="account-card{% if not current_user %} guest-account{% endif %}">
           {% if current_user %}
             {% set av = avatar_meta(current_user) %}<a class="account-avatar account-profile-target" href="{{ url_for('player_profile', user_id=current_user.id) }}"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>{% if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{% elif av.kind == 'preset' %}{{ av.emoji }}{% else %}{{ av.letter }}{% endif %}</a>
@@ -140,6 +152,7 @@
           <a class="{{ 'active' if locale == 'zh' else '' }}" href="{{ url_for('set_language', locale='zh') }}">中</a>
           <a class="{{ 'active' if locale == 'en' else '' }}" href="{{ url_for('set_language', locale='en') }}">EN</a>
         </div>
+        {{ theme_switch() }}
         <div class="sidebar-footer">
           {% if current_user %}
             <div class="account-card desktop-account">

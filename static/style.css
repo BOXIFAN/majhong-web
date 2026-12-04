@@ -174,7 +174,8 @@ p {
   background: rgba(15, 118, 110, 0.07);
 }
 
-.language-switch {
+.language-switch,
+.theme-switch {
   display: inline-flex;
   width: max-content;
   gap: 0;
@@ -186,7 +187,8 @@ p {
   overflow: hidden;
 }
 
-.language-switch a {
+.language-switch a,
+.theme-switch a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -200,12 +202,14 @@ p {
   transition: color 160ms ease, background 160ms ease;
 }
 
-.language-switch a:hover {
+.language-switch a:hover,
+.theme-switch a:hover {
   color: var(--brand-dark);
   background: rgba(15, 118, 110, 0.06);
 }
 
-.language-switch a.active {
+.language-switch a.active,
+.theme-switch a.active {
   color: white;
   background: var(--brand);
 }
@@ -2778,7 +2782,8 @@ select:focus {
     border: 1px solid rgba(15, 118, 110, 0.1);
   }
 
-  .mobile-menu .language-switch {
+  .mobile-menu .language-switch,
+  .mobile-menu .theme-switch {
     justify-self: start;
   }
 

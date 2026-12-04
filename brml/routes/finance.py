@@ -18,6 +18,7 @@ from brml.finance import (
     summary,
 )
 from brml.i18n import translate
+from brml.theme import resolve_theme
 from brml.timeutils import now
 
 
@@ -71,7 +72,8 @@ def register_routes(app) -> None:
     @app.route("/finance")
     @role_required("super_admin", "referee")
     def finance():
-        data = summary()
+        # 扇形图颜色由模板内联输出，按当前主题取色（press 用墨 / 朱红，不用薄荷绿）。
+        data = summary(theme=resolve_theme())
         transactions = fetch_transactions(limit=50)
         return render_template("finance.html", data=data, transactions=transactions)
 

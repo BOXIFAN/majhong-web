@@ -1,0 +1,164 @@
+/* ==========================================================================
+   02 赛场印刷 / Tournament Press — 设计 token（色 / 字 / 线 / 间距）
+   --------------------------------------------------------------------------
+   归属：子智能体 A（press-shell）
+   规则：
+     1. 所有选择器必须以 html[data-theme="press"] 开头，默认主题不得受影响；
+     2. 本文件在 static/style.css 与 static/report/*.css 之后加载，靠层叠顺序覆盖；
+     3. 尽量不用 !important；确实需要时在同一条规则上写明原因；
+     4. 颜色、字体、间距一律引用 00-press-tokens.css 里的 --p-* 变量，不写近似值；
+     5. 不改 HTML 结构、不加 JS，只做样式。
+
+   本文件做三件事：
+     A. 定义印刷主题自己的 --p-* token（色 / 字 / 字号 / 间距 / 圆角）；
+     B. 把 static/report/00-base.css 的 --r-* 语义 token 重映射到 --p-*，
+        没有专门适配的页面自动落到米色新闻纸 + 墨黑 + 朱红；
+     C. 把 static/style.css 的旧 token（--bg/--ink/--brand…）与 .home-page 的
+        --home-* token 一并重映射，避免遗留组件漏出薄荷绿。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 设计 token
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] {
+  /* --- 纸张：三层米色，paper 是底色、paper-2 是内容面、paper-3 是下沉面 --- */
+  --p-paper: #f2ecdf;
+  --p-paper-2: #f8f3e8;
+  --p-paper-3: #ebe3d2;
+
+  /* --- 墨色：正文只用前两档；38% 仅给装饰与分隔 --- */
+  --p-ink: #16130f;
+  --p-ink-72: rgba(22, 19, 15, 0.72);
+  --p-ink-55: rgba(22, 19, 15, 0.66);
+  --p-ink-38: rgba(22, 19, 15, 0.5);
+
+  /* --- 线：rule 是通栏细线，rule-strong 是 2–3px 硬线 --- */
+  --p-rule: rgba(22, 19, 15, 0.24);
+  --p-rule-strong: #16130f;
+
+  /* --- 朱红：只做强调、印章、当前项；red-ink 是红底上的纸白字 --- */
+  --p-red: #c23a16;
+  --p-red-soft: rgba(194, 58, 22, 0.09);
+  --p-red-ink: #fff8ec;
+
+  /* --- 补充 token（契约之外、本主题内部复用，避免各分片写近似值） ---
+     red-deep：朱红的深色，用于 hover 与次要强调；
+     red-line ：朱红细线（分隔、印章边）；
+     dot      ：新闻纸网点的墨色，比 rule 淡一档。 */
+  --p-red-deep: #8f2a10;
+  --p-red-line: rgba(194, 58, 22, 0.32);
+  --p-dot: rgba(22, 19, 15, 0.06);
+  /* paper-72 / paper-55 / paper-line：墨底反白区块（黑底提示条、印章）上的
+     次级文字与分隔线，等价于纸面上的 ink-72 / ink-55 / rule。 */
+  --p-paper-72: rgba(242, 236, 223, 0.72);
+  --p-paper-55: rgba(242, 236, 223, 0.62);
+  --p-paper-line: rgba(242, 236, 223, 0.28);
+
+  /* --- 字体：cond 管拉丁大标题，song 管中文标题与长文，mono 管数字与标签 --- */
+  --p-cond: "Avenir Next Condensed", "Helvetica Neue", "Arial Narrow", sans-serif;
+  --p-song: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+  --p-sans: "Hiragino Sans GB", "PingFang SC", "Helvetica Neue", sans-serif;
+  --p-mono: "SF Mono", "Menlo", "Consolas", monospace;
+
+  /* --- 字号：沿用 report 的 7 级刻度 --- */
+  --p-fs-xs: 12px;
+  --p-fs-sm: 14px;
+  --p-fs-base: 16px;
+  --p-fs-lg: 20px;
+  --p-fs-xl: 28px;
+  --p-fs-2xl: 44px;
+  --p-fs-display: 72px;
+
+  /* --- 间距：8 级刻度，与 --sp-* 同值，主题内只引用 --p-sp-* --- */
+  --p-sp-1: 4px;
+  --p-sp-2: 8px;
+  --p-sp-3: 12px;
+  --p-sp-4: 16px;
+  --p-sp-5: 24px;
+  --p-sp-6: 32px;
+  --p-sp-7: 48px;
+  --p-sp-8: 56px;
+
+  /* --- 圆角：印刷主题不用圆角，最多 2–3px（牌位/图章） --- */
+  --p-radius: 0px;
+
+  /* ------------------------------------------------------------------------
+     2. static/report/00-base.css 的 --r-* 重映射
+     目的：没写专门分片的页面（关于、活动、赛季、荣誉、公告、状态页…）
+     自动继承新闻纸配色、硬线、无圆角、无阴影。
+     ------------------------------------------------------------------------ */
+  --r-page: var(--p-paper);
+  --r-surface: var(--p-paper-2);
+  --r-surface-sunken: var(--p-paper-3);
+
+  --r-line: var(--p-rule);
+  --r-line-soft: var(--p-rule);
+
+  --r-ink: var(--p-ink);
+  --r-ink-2: var(--p-ink-72);
+  --r-body: var(--p-ink-72);
+  --r-muted: var(--p-ink-55);
+  --r-muted-soft: var(--p-ink-55);
+
+  --r-brand: var(--p-red);
+  --r-brand-dark: var(--p-red-deep);
+  --r-brand-soft: var(--p-red-soft);
+  --r-brand-line: var(--p-red-line);
+
+  --r-focus: var(--p-red);
+  --r-danger: var(--p-red);
+  --r-danger-soft: var(--p-paper-3);
+  --r-warning: var(--p-red-deep);
+  --r-warning-soft: var(--p-paper-3);
+  --r-gold: var(--p-ink-72);
+  --r-gold-soft: var(--p-paper-3);
+
+  --r-radius-sm: 2px;
+  --r-radius: var(--p-radius);
+  --r-radius-lg: var(--p-radius);
+
+  --r-shadow-soft: none;
+  --r-shadow: none;
+
+  /* ------------------------------------------------------------------------
+     3. static/style.css 旧 token 重映射
+     这些变量仍被 .button / .badge / .pagination / 表单 / 旧版块直接引用；
+     不映射的话，未适配页面会漏出薄荷绿。
+     字号（--fs-*）与间距（--sp-*）保持不变。
+     ------------------------------------------------------------------------ */
+  --bg: var(--p-paper);
+  --ink: var(--p-ink);
+  --muted: var(--p-ink-55);
+  --line: var(--p-rule);
+  --panel: var(--p-paper-2);
+  --brand: var(--p-red);
+  --brand-dark: var(--p-red-deep);
+  --accent: var(--p-red-deep);
+  --good: var(--p-ink);
+  --bad: var(--p-red);
+  --shadow: none;
+  --soft-shadow: none;
+
+  /* 玻璃层全部退回纸面：印刷主题不做磨砂 */
+  --glass-panel: var(--p-paper-2);
+  --glass-raised: var(--p-paper-2);
+  --glass-soft: var(--p-paper);
+  --glass-edge: var(--p-rule);
+  --glass-inner-edge: var(--p-rule);
+
+  /* 页面切换动画保留，但缩短到印刷品的“翻页”节奏 */
+  color-scheme: light;
+}
+
+/* .home-page 自带一套 --home-* token（style.css 定义在元素上），
+   这里同步成印刷配色，避免首页遗留的绿色渐变与玻璃面板。 */
+html[data-theme="press"] .home-page {
+  --home-green: var(--p-red);
+  --home-green-deep: var(--p-red-deep);
+  --home-green-soft: var(--p-red-soft);
+  --home-paper: var(--p-paper);
+  --home-red: var(--p-red);
+  --home-glass: var(--p-paper-2);
+  --home-glass-edge: var(--p-rule);
+  --home-shadow: none;
+}

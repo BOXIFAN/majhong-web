@@ -1,0 +1,954 @@
+/* ==========================================================================
+   02 赛场印刷 / Tournament Press — 玩家页 / 登录 / 注册 / 头像
+   --------------------------------------------------------------------------
+   归属：子智能体 B（press-pages）
+   覆盖范围：
+     1. 玩家个人页（templates/player.html）：返回条、身份头（大头像 + 称号）、
+        赛季范围下拉、四张指标卡、近期走势折线、雷达、座位统计表、
+        改密码卡、称号说明弹窗
+     2. 登录 / 注册（login.html / register.html）：左侧墨底报头视觉、右侧表单卡
+     3. 头像（avatar.html）：预览、预设方格、分隔线、上传 / 裁剪区
+   规则：
+     1. 所有选择器以 html[data-theme="press"] 开头，默认主题零影响；
+     2. 在 static/style.css 与 static/report/*.css 之后加载，靠层叠顺序覆盖；
+     3. 只用 --p-* token，不重定义 --p-* / --r-*；
+     4. .auth-card / .button / 表单控件 / .r-title / .r-empty / .pagination
+        由 10-press-shell.css 负责，这里只写页面级布局与图形。
+   ========================================================================== */
+
+/* ==========================================================================
+   一、玩家个人页
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1.1 返回条 + 身份头：宋体大名字、方框大头像、等宽赛季下拉
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .player-back-nav {
+  margin-bottom: var(--p-sp-2);
+}
+
+html[data-theme="press"] .player-back {
+  gap: var(--p-sp-1);
+  min-height: 44px;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .player-back span[aria-hidden="true"] {
+  color: var(--p-red);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .player-back:hover,
+html[data-theme="press"] .player-back:focus-visible {
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .player-page .player-page-head {
+  align-items: flex-end;
+  gap: var(--p-sp-3) var(--p-sp-5);
+  margin-bottom: var(--p-sp-4);
+  padding-bottom: var(--p-sp-3);
+  border-bottom: 2px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .player-head-name {
+  gap: var(--p-sp-3);
+}
+
+html[data-theme="press"] .player-head-name h1,
+html[data-theme="press"] .player-page .player-head-name h1 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0.03em;
+}
+
+/* 头像：默认主题是圆形渐变块，印刷主题改成纸底墨框方章。
+   预设头像的内联背景色会压过这里的 background，需要 !important（同排行榜）。 */
+html[data-theme="press"] .player-page .rank-avatar {
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3) !important;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .player-page .rank-avatar.avatar-lg {
+  width: 56px;
+  height: 56px;
+  font-size: var(--p-fs-xl);
+}
+
+html[data-theme="press"] .player-page .rank-avatar img {
+  border-radius: var(--p-radius);
+}
+
+html[data-theme="press"] .player-page .player-page-head .r-title.is-lg {
+  border-radius: var(--p-radius);
+}
+
+/* 赛季范围下拉：与排行榜 / 对局列表同一套方框 + 硬三角 */
+html[data-theme="press"] .player-range-form label {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .player-range-form select {
+  min-height: 44px;
+  padding: 0 var(--p-sp-6) 0 var(--p-sp-3);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background-color: var(--p-paper-2);
+  background-image: linear-gradient(45deg, transparent 50%, var(--p-ink) 50%),
+    linear-gradient(135deg, var(--p-ink) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html[data-theme="press"] .player-range-form select:hover {
+  border-color: var(--p-red);
+}
+
+/* --------------------------------------------------------------------------
+   1.2 指标卡：主积分卡 = 墨底纸字通栏，其余纸底墨框 + 等宽大数字
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .player-metrics {
+  gap: var(--p-sp-3);
+  margin-bottom: var(--p-sp-4);
+}
+
+html[data-theme="press"] .player-metric {
+  min-height: 104px;
+  gap: var(--p-sp-2);
+  padding: var(--p-sp-3) var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .player-metric-label,
+html[data-theme="press"] .player-pair-label {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+}
+
+html[data-theme="press"] .player-metric-value {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .player-metric-value.is-empty {
+  color: var(--p-ink-38);
+  opacity: 1;
+}
+
+/* 主卡（当前积分）：黑底 + 朱红顶线，像报纸的「本期焦点数字」 */
+html[data-theme="press"] .player-metric.is-primary {
+  border-color: var(--p-ink);
+  border-top: 3px solid var(--p-red);
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+html[data-theme="press"] .player-metric.is-primary .player-metric-label {
+  color: var(--p-paper);
+  opacity: 0.78;
+}
+
+html[data-theme="press"] .player-metric.is-primary .player-metric-value {
+  color: var(--p-red-ink);
+  font-size: var(--p-fs-2xl);
+  letter-spacing: -0.03em;
+}
+
+html[data-theme="press"] .player-pair-value {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme="press"] .player-pair-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--p-rule);
+}
+
+/* 移动端的「赛季数据」折叠条 */
+html[data-theme="press"] .player-more > summary {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+/* --------------------------------------------------------------------------
+   1.3 近期走势 / 雷达：折线与多边形一律细墨线 + 朱红数据线，关掉入场动画
+   （印刷主题静态呈现；动画在整页截图里还会停在首帧透明度 0）
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .player-layout {
+  gap: var(--p-sp-4);
+}
+
+html[data-theme="press"] .player-trend-card .r-section-head h2,
+html[data-theme="press"] .player-radar-head h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .player-trend-card .r-section-head {
+  border-bottom: 1px solid var(--p-rule-strong);
+  padding-bottom: var(--p-sp-2);
+  margin-bottom: var(--p-sp-3);
+}
+
+html[data-theme="press"] .trend-chart {
+  min-height: 0;
+  margin-top: var(--p-sp-3);
+  padding: var(--p-sp-4) var(--p-sp-3) var(--p-sp-2) var(--p-sp-6);
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: transparent;
+}
+
+html[data-theme="press"] .trend-grid {
+  stroke: var(--p-rule);
+  stroke-width: 1;
+}
+
+html[data-theme="press"] .trend-line {
+  stroke: var(--p-red);
+  stroke-width: 2;
+  filter: none;
+}
+
+html[data-theme="press"] .player-trend-card .trend-point {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-paper);
+  box-shadow: none;
+  opacity: 1;
+  animation: none;
+}
+
+html[data-theme="press"] .player-trend-card .trend-point::after {
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  box-shadow: 3px 3px 0 var(--p-red);
+}
+
+html[data-theme="press"] .trend-axis {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .player-history-title {
+  margin: var(--p-sp-4) 0 var(--p-sp-1);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .player-history-list .match-card {
+  border-bottom: 1px solid var(--p-rule);
+  background: none;
+}
+
+html[data-theme="press"] .player-history-list .match-card:hover {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .player-history-date {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .player-history-points {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .player-history-card small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .player-history-card i {
+  color: var(--p-ink-38);
+}
+
+html[data-theme="press"] .player-history-card:hover i {
+  color: var(--p-red);
+}
+
+/* 雷达：网格与轴线用极细墨线，数据面朱红浅底 + 2px 朱红描边，
+   中位数虚线改墨灰，避免与「球员数据」抢同一个红色含义。 */
+html[data-theme="press"] .player-radar-wrap {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .radar-grid-polygon {
+  fill: transparent;
+  stroke: var(--p-rule);
+  stroke-width: 1;
+}
+
+html[data-theme="press"] .radar-axis {
+  stroke: var(--p-rule);
+  stroke-width: 1;
+}
+
+html[data-theme="press"] .radar-data {
+  fill: var(--p-red-soft);
+  fill-opacity: 1;
+  stroke: var(--p-red);
+  stroke-width: 2;
+  filter: none;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+html[data-theme="press"] .radar-node {
+  fill: var(--p-red);
+  stroke: var(--p-paper);
+  stroke-width: 1;
+  opacity: 1;
+  animation: none;
+}
+
+html[data-theme="press"] .player-radar-card .radar-median,
+html[data-theme="press"] .radar-median {
+  stroke: var(--p-ink-55);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  filter: none;
+  opacity: 1;
+  animation: none;
+}
+
+html[data-theme="press"] .player-radar-card .radar-median-node,
+html[data-theme="press"] .radar-median-node {
+  fill: var(--p-ink-55);
+  stroke: var(--p-paper);
+  opacity: 1;
+  animation: none;
+}
+
+html[data-theme="press"] .radar-label,
+html[data-theme="press"] .radar-label .radar-label-line {
+  fill: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+}
+
+html[data-theme="press"] .radar-label .radar-label-value {
+  fill: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .player-radar-head-meta,
+html[data-theme="press"] .radar-legend-item {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .radar-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--p-radius);
+  box-shadow: inset 0 0 0 1px var(--p-ink);
+}
+
+html[data-theme="press"] .radar-swatch.swatch-self {
+  background: var(--p-red);
+}
+
+html[data-theme="press"] .radar-swatch.swatch-median {
+  background: var(--p-ink-55);
+}
+
+html[data-theme="press"] .player-radar-tobi {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.7;
+}
+
+/* --------------------------------------------------------------------------
+   1.4 座位统计：与赛果表同一套细线 + 等宽数字
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .player-seat-card {
+  margin-top: var(--p-sp-4);
+}
+
+html[data-theme="press"] .player-seat-head h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .player-seat-sample {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .player-seat-table thead th {
+  padding: 0 0 var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .player-seat-table tbody th {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .player-seat-table tbody th,
+html[data-theme="press"] .player-seat-table tbody td {
+  height: 50px;
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .player-seat-table .player-seat-games-col {
+  color: var(--p-ink-55);
+}
+
+html[data-theme="press"] .player-seat-table .player-seat-score-col {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+/* 一位率高 = 好事（墨色加粗），四位率高 = 烧鸟风险（朱红） */
+html[data-theme="press"] .player-seat-table .is-up {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .player-seat-table .is-down {
+  color: var(--p-red);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .player-seat-none {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* --------------------------------------------------------------------------
+   1.5 改密码卡 + 称号说明弹窗
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .player-page .player-password-card {
+  gap: var(--p-sp-4);
+  margin-top: var(--p-sp-4);
+}
+
+html[data-theme="press"] .player-password-copy h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .player-password-copy p {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .player-password-form small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .title-dialog {
+  max-width: 440px;
+  padding: var(--p-sp-5);
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+  box-shadow: 6px 6px 0 var(--p-red);
+}
+
+html[data-theme="press"] .title-dialog::backdrop {
+  /* token 里没有「半透明墨」，用墨色 + 只作用于遮罩层的 opacity 得到同一效果 */
+  background: var(--p-ink);
+  opacity: 0.72;
+}
+
+html[data-theme="press"] .title-dialog-kicker {
+  margin: 0 0 var(--p-sp-2);
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .title-dialog-title {
+  margin: 0 0 var(--p-sp-2);
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 900;
+}
+
+html[data-theme="press"] .title-dialog-desc {
+  margin: 0 0 var(--p-sp-4);
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .title-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+/* ==========================================================================
+   二、登录 / 注册
+   ========================================================================== */
+
+/* 左侧「封面」：墨底纸字，朱红顶线；默认的薄荷渐变与柔光圆环全部撤掉 */
+html[data-theme="press"] .auth-page {
+  gap: var(--p-sp-6);
+  min-height: 0;
+  margin-bottom: var(--p-sp-5);
+}
+
+html[data-theme="press"] .auth-visual {
+  /* 表单卡比封面高时，把封面里的四块内容铺满整栏，底部不留一块空的墨色 */
+  align-content: space-between;
+  gap: var(--p-sp-4);
+  padding: var(--p-sp-6);
+  border-top: 3px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .auth-visual::after {
+  content: none;
+}
+
+html[data-theme="press"] .auth-visual-eyebrow {
+  margin: 0;
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .auth-visual-copy h2 {
+  margin: var(--p-sp-2) 0 0;
+  color: var(--p-paper);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="press"] .auth-visual-copy p:not(.auth-visual-eyebrow) {
+  color: var(--p-paper);
+  font-size: var(--p-fs-sm);
+  line-height: 1.75;
+  opacity: 0.78;
+}
+
+/* 牌面方格：纸底墨框，像一个贴上去的图版 */
+html[data-theme="press"] .auth-tiles {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .auth-tile {
+  border: 1px solid var(--p-paper);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .auth-tile img {
+  border-radius: var(--p-radius);
+}
+
+html[data-theme="press"] .auth-benefits li {
+  color: var(--p-paper);
+}
+
+html[data-theme="press"] .auth-benefits li strong {
+  color: var(--p-paper);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-weight: 500;
+}
+
+html[data-theme="press"] .auth-benefits li span {
+  color: var(--p-paper);
+  font-size: var(--p-fs-xs);
+  opacity: 0.72;
+}
+
+html[data-theme="press"] .auth-visual-foot {
+  border-top: 1px solid var(--p-paper);
+  color: var(--p-paper);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+}
+
+html[data-theme="press"] .auth-visual-foot strong {
+  color: var(--p-paper);
+  opacity: 1;
+}
+
+/* 右侧表单卡：A 的 .auth-card 已给纸底墨框，这里只补版式节奏 */
+html[data-theme="press"] .auth-page .auth-card {
+  padding: var(--p-sp-5);
+  border-top: 3px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .auth-card-head h1 {
+  font-size: var(--p-fs-2xl);
+  line-height: 1.1;
+}
+
+html[data-theme="press"] .auth-lead {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .auth-field-hint,
+html[data-theme="press"] .auth-return-note,
+html[data-theme="press"] .auth-foot-note {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .auth-alt,
+html[data-theme="press"] .auth-forgot {
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .auth-submit {
+  border-radius: var(--p-radius);
+}
+
+/* 移动端的品牌条 */
+html[data-theme="press"] .auth-mobile-brand strong {
+  font-family: var(--p-cond);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .auth-mobile-brand small,
+html[data-theme="press"] .auth-mobile-brand span {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+/* ==========================================================================
+   三、头像页
+   ========================================================================== */
+
+html[data-theme="press"] .avatar-page-card {
+  gap: var(--p-sp-4);
+}
+
+html[data-theme="press"] .avatar-preview {
+  display: flex;
+  justify-content: flex-start;
+  padding-bottom: var(--p-sp-3);
+  border-bottom: 1px solid var(--p-rule);
+}
+
+/* 预设头像的内联背景色同样要压掉（见上方 .player-page .rank-avatar 的说明） */
+html[data-theme="press"] .rank-avatar.avatar-xxl {
+  width: 88px;
+  height: 88px;
+  border: 2px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3) !important;
+  color: var(--p-ink);
+  font-size: var(--p-fs-2xl);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .avatar-picker-grid {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .avatar-option {
+  gap: var(--p-sp-1);
+}
+
+/* 头像选择器的每个方块都带内联预设底色，统一压成纸底墨框见选中态 */
+html[data-theme="press"] .avatar-option .rank-avatar {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3) !important;
+  color: var(--p-ink);
+  font-size: var(--p-fs-lg);
+  transition: none;
+  box-shadow: none;
+}
+
+/* 选中态：3px 朱红描边（比默认的圆角光圈更像盖了章） */
+html[data-theme="press"] .avatar-option input:checked + .rank-avatar {
+  box-shadow: inset 0 0 0 3px var(--p-red);
+}
+
+html[data-theme="press"] .avatar-option input:focus-visible + .rank-avatar {
+  outline: 2px solid var(--p-red);
+  outline-offset: 2px;
+}
+
+html[data-theme="press"] .avatar-option small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.3;
+}
+
+html[data-theme="press"] .avatar-divider {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+
+html[data-theme="press"] .avatar-divider::before,
+html[data-theme="press"] .avatar-divider::after {
+  background: var(--p-rule);
+}
+
+html[data-theme="press"] .avatar-upload-label {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .avatar-upload-label input[type="file"] {
+  padding: var(--p-sp-2);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-sm);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .avatar-crop-stage {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .avatar-crop-zoom {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* ==========================================================================
+   四、响应式
+   ========================================================================== */
+
+@media (max-width: 1279px) {
+  /* 单列时视觉面板被隐藏（report CSS 的既有行为），表单卡居中 */
+  html[data-theme="press"] .auth-form-col {
+    max-width: 560px;
+  }
+
+  html[data-theme="press"] .auth-page .auth-card {
+    padding: var(--p-sp-5) var(--p-sp-4);
+  }
+}
+
+@media (max-width: 1180px) {
+  html[data-theme="press"] .player-head-name h1,
+  html[data-theme="press"] .player-page .player-head-name h1 {
+    font-size: var(--p-fs-xl);
+  }
+
+  html[data-theme="press"] .player-metric.is-primary .player-metric-value {
+    font-size: var(--p-fs-xl);
+  }
+
+  html[data-theme="press"] .auth-visual-copy h2 {
+    font-size: var(--p-fs-xl);
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="press"] .player-page .player-page-head {
+    align-items: flex-start;
+  }
+
+  html[data-theme="press"] .player-head-name {
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .player-page .rank-avatar.avatar-lg {
+    width: 48px;
+    height: 48px;
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .player-range-form {
+    width: 100%;
+    align-items: flex-end;
+  }
+
+  html[data-theme="press"] .player-range-form .player-range-control {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  html[data-theme="press"] .player-metrics {
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .player-metric {
+    min-height: 92px;
+    padding: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .player-metric-value,
+  html[data-theme="press"] .player-pair-value {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .player-metric.is-primary .player-metric-value {
+    font-size: var(--p-fs-xl);
+  }
+
+  /* 箭头是绝对定位在右侧的（style.css .player-history-card i），窄屏也要留出
+     48px 装订线，否则箭头会压在小分数字上。 */
+  html[data-theme="press"] .player-history-card {
+    padding-right: var(--p-sp-7);
+  }
+
+  html[data-theme="press"] .auth-page {
+    padding-top: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .auth-mobile-brand {
+    margin-bottom: var(--p-sp-3);
+  }
+}
+
+@media (max-width: 480px) {
+  html[data-theme="press"] .player-page .player-head-name h1 {
+    font-size: var(--p-fs-xl);
+  }
+
+  html[data-theme="press"] .player-metrics {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  html[data-theme="press"] .player-metric.is-primary {
+    grid-column: 1 / -1;
+  }
+
+  html[data-theme="press"] .rank-avatar.avatar-xxl {
+    width: 76px;
+    height: 76px;
+    font-size: var(--p-fs-xl);
+  }
+
+  html[data-theme="press"] .avatar-option .rank-avatar {
+    width: 46px;
+    height: 46px;
+  }
+}

@@ -288,7 +288,8 @@ html body .site-shell :is(a, button, summary):focus:not(:focus-visible) {
     font-size: 14px;
   }
 
-  .language-switch a {
+  .language-switch a,
+  .theme-switch a {
     min-height: 28px;
   }
 
@@ -350,7 +351,8 @@ html body .site-shell :is(a, button, summary):focus:not(:focus-visible) {
   }
 
   /* 兜底：矮屏或动态工具栏把可视高度压小的时候，开关也不参与压缩。 */
-  .mobile-menu > .language-switch {
+  .mobile-menu > .language-switch,
+  .mobile-menu > .theme-switch {
     min-height: 32px;
   }
 
@@ -775,7 +777,8 @@ textarea.r-field-invalid {
    8. 评审修复（P1-6）：移动端触控目标 ≥44px
    语言切换是移动端唯一入口；桌面侧栏同步放宽，不影响视觉密度。
    -------------------------------------------------------------------------- */
-.language-switch a {
+.language-switch a,
+.theme-switch a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -784,7 +787,8 @@ textarea.r-field-invalid {
 }
 
 @media (max-width: 960px) {
-  .language-switch {
+  .language-switch,
+  .theme-switch {
     gap: 4px;
   }
 }

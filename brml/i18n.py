@@ -24,6 +24,9 @@ ROLES = ROLE_LABELS["zh"]
 TRANSLATIONS = {
     "zh": {
         "language.switch": "切换语言",
+        "theme.switch": "切换主题",
+        "theme.name_default": "薄荷",
+        "theme.name_press": "印刷",
         "nav.home": "首页",
         "nav.leaderboard": "排行榜",
         "nav.matches": "最近对局",
@@ -621,6 +624,9 @@ TRANSLATIONS = {
     },
     "en": {
         "language.switch": "Switch language",
+        "theme.switch": "Switch theme",
+        "theme.name_default": "Mint",
+        "theme.name_press": "Press",
         "nav.home": "Home",
         "nav.leaderboard": "Leaderboard",
         "nav.matches": "Recent Matches",

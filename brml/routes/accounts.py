@@ -13,6 +13,7 @@ from brml.auth import generate_invite_code, generate_temporary_password, login_r
 from brml.avatars import avatar_dir, avatar_meta, is_valid_avatar_key, save_uploaded_avatar
 from brml.db import execute, get_db, query_all, query_one
 from brml.finance import fetch_transactions, member_income_stats, summary
+from brml.theme import resolve_theme
 from brml.i18n import SUPPORTED_LOCALES, translate
 from brml.match_service import current_season
 from brml.titles import (
@@ -354,7 +355,7 @@ def register_routes(app) -> None:
         }
         if tab == "finance":
             context.update(
-                data=summary(),
+                data=summary(theme=resolve_theme()),
                 transactions=fetch_transactions(),
                 members=_active_users(),
                 member_stats=member_income_stats(),
