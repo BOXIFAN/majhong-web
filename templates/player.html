@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% from "_title_badge.html" import title_badge %}
+{% from "_avatar.html" import render_avatar with context %}
 {% block title %}{{ user.display_name }} · Brisbane Riichi{% endblock %}
-{% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/80-account.css') }}">{% endblock %}
+{% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/80-account.css', v=site_version) }}">{% endblock %}
 {% block content %}
 {# 调研报告 P1-11 / 可用性 T8 / 移动端 10：指标不换行、雷达去重、移动端 3 个核心数字、返回排行榜、千分位与术语。 #}
 {% set role_label = t('player2.role_member') if user.role == 'user' else (t('player2.role_referee') if user.role == 'referee' else t('player2.role_admin')) %}
@@ -14,15 +15,15 @@
     <div class="player-head-id">
       <p class="eyebrow">{{ role_label }}</p>
       <div class="player-head-name">
-        {% set av = avatar_meta(user) %}
-        <span class="rank-avatar avatar-lg{% if av.kind == 'initial' %} is-initial{% endif %}" data-vt="avatar-{{ user.id }}"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
-          {%- if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{%- elif av.kind == 'preset' %}{{ av.emoji }}{%- else %}{{ av.letter }}{%- endif %}
-        </span>
+        {{ render_avatar(user, cls='rank-avatar avatar-lg', initial_class=true, vt_id=user.id) }}
         <h1>{{ user.display_name }}</h1>
         {% if player_title %}
           <button type="button" class="r-title is-lg title-trigger" data-title-dialog aria-haspopup="dialog" title="{{ t('titles.dialog_open') }}">{{ title_text(player_title) }}</button>
         {% endif %}
       </div>
+      {% if player_bio %}
+        <p class="player-bio">{{ player_bio }}</p>
+      {% endif %}
     </div>
     <div class="page-head-actions">
       <form class="player-range-form" method="get" action="{{ url_for('player_profile', user_id=user.id) }}">
@@ -37,6 +38,11 @@
         <noscript><button class="secondary-button" type="submit">{{ t('player.range_apply') }}</button></noscript>
       </form>
       {% if current_user and current_user.id == user.id %}
+        <div class="theme-switch player-theme-switch" aria-label="{{ t('theme.switch') }}">
+          <a class="{{ 'active' if theme == 'default' else '' }}" href="{{ theme_switch_url('default') }}"{% if theme == 'default' %} aria-current="true"{% endif %}>{{ t('theme.name_default') }}</a>
+          <a class="{{ 'active' if theme == 'press' else '' }}" href="{{ theme_switch_url('press') }}"{% if theme == 'press' %} aria-current="true"{% endif %}>{{ t('theme.name_press') }}</a>
+        </div>
+        <a class="secondary-button" href="{{ url_for('account_settings') }}">{{ t('nav.settings') }}</a>
         <a class="secondary-button" href="{{ url_for('account_avatar') }}">{{ t('avatar.edit') }}</a>
       {% endif %}
     </div>
@@ -252,27 +258,6 @@
       <div class="r-empty"><p>{{ t('player.seat_empty') }}</p></div>
     {% endif %}
   </section>
-
-  {% if current_user and current_user.id == user.id %}
-    <section class="panel player-password-card" id="account-password">
-      <div class="player-password-copy">
-        <h2>{{ t('player.password_title') }}</h2>
-        <p>{{ t('player.password_intro') }}</p>
-      </div>
-      <form class="form player-password-form" method="post" action="{{ url_for('account_password_update') }}">
-        <label>
-          {{ t('player.new_password') }}
-          <input name="new_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
-        </label>
-        <label>
-          {{ t('player.confirm_password') }}
-          <input name="confirm_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
-        </label>
-        <small>{{ t('player.password_requirements') }}</small>
-        <button class="button" type="submit">{{ t('player.save_password') }}</button>
-      </form>
-    </section>
-  {% endif %}
 
   {% if player_title %}
     <dialog class="title-dialog" id="title-dialog" aria-labelledby="title-dialog-title">

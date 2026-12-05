@@ -40,77 +40,118 @@ def build_placement_trend(history: list[sqlite3.Row]) -> dict:
     }
 
 
+_RADAR_CENTER_X = 180
+_RADAR_CENTER_Y = 166
+_RADAR_RADIUS = 92
+_RADAR_LABEL_RADIUS = 126
+
+
+def _radar_angle(index: int) -> float:
+    return -math.pi / 2 + index * math.pi / 3
+
+
+def _radar_grid_polygons() -> list[str]:
+    """生成雷达图 25%/50%/75%/100% 四圈六边形参考网格。"""
+    polygons = []
+    for factor in (0.25, 0.5, 0.75, 1.0):
+        points = []
+        for index in range(6):
+            angle = _radar_angle(index)
+            x = _RADAR_CENTER_X + math.cos(angle) * _RADAR_RADIUS * factor
+            y = _RADAR_CENTER_Y + math.sin(angle) * _RADAR_RADIUS * factor
+            points.append(f"{x:.1f},{y:.1f}")
+        polygons.append(" ".join(points))
+    return polygons
+
+
+def _build_radar_geometry(
+    values: list[float],
+    labels: list[str],
+    display_values: list[str],
+    *,
+    label_lines_list: list[list[str]] | None = None,
+    descriptions: list[str] | None = None,
+) -> dict:
+    """把六维 0–100 指标转换为模板可直接绘制的雷达图 SVG 几何数据。"""
+    metrics = []
+    data_points = []
+    for index in range(6):
+        value = _clip100(values[index])
+        angle = _radar_angle(index)
+        axis_x = _RADAR_CENTER_X + math.cos(angle) * _RADAR_RADIUS
+        axis_y = _RADAR_CENTER_Y + math.sin(angle) * _RADAR_RADIUS
+        value_radius = _RADAR_RADIUS * value / 100
+        data_points.append(
+            f"{_RADAR_CENTER_X + math.cos(angle) * value_radius:.1f},"
+            f"{_RADAR_CENTER_Y + math.sin(angle) * value_radius:.1f}"
+        )
+        label_x = _RADAR_CENTER_X + math.cos(angle) * _RADAR_LABEL_RADIUS
+        label_y = _RADAR_CENTER_Y + math.sin(angle) * _RADAR_LABEL_RADIUS
+        horizontal = math.cos(angle)
+        anchor = "start" if horizontal > 0.35 else "end" if horizontal < -0.35 else "middle"
+        label = labels[index] if index < len(labels) else ""
+        metric = {
+            "label": label,
+            "label_lines": label_lines_list[index] if label_lines_list else [label],
+            "value": display_values[index],
+            "normalized": round(value, 1),
+            "axis_x": round(axis_x, 1),
+            "axis_y": round(axis_y, 1),
+            "label_x": round(label_x, 1),
+            "label_y": round(label_y, 1),
+            "anchor": anchor,
+        }
+        if descriptions is not None:
+            metric["description"] = descriptions[index]
+        metrics.append(metric)
+
+    return {
+        "center_x": _RADAR_CENTER_X,
+        "center_y": _RADAR_CENTER_Y,
+        "grid_polygons": _radar_grid_polygons(),
+        "data_points": " ".join(data_points),
+        "metrics": metrics,
+    }
+
+
 def build_player_radar(entries: list[sqlite3.Row]) -> dict:
     """计算个人雷达图六维指标，并产出模板绘制所需的 SVG 几何数据。
 
     归一化口径：一位率 ×2、四位回避率 = 100 − 4位率×2、
-    低分回避率 = 终局持点 ≥ 10,000 的对局占比；其余三维（正分率、平均打点、火力）维持原口径。
+    生存指数 = 100 × (1 − 加权风险)；其余三维（正分率、平均打点、火力）维持原口径。
     原始击飞次数与击飞回避率单独在页面展示。
     """
     match_count = len(entries)
     raw = _raw_metrics(entries)
     values = _radar_values(raw)
     display = _radar_display(raw)
-    metric_specs = [
-        ("player.first_rate", "player.first_rate_desc", values[0], display[0]),
-        ("player.positive_rate", "player.positive_rate_desc", values[1], display[1]),
-        ("player.average_score", "player.average_score_desc", values[2], display[2]),
-        ("player.fourth_avoidance", "player.fourth_avoidance_desc", values[3], display[3]),
-        ("player.bust_avoidance", "player.bust_avoidance_desc", values[4], display[4]),
-        ("player.firepower", "player.firepower_desc", values[5], display[5]),
+    label_keys = (
+        ("player.first_rate", "player.first_rate_desc"),
+        ("player.positive_rate", "player.positive_rate_desc"),
+        ("player.average_score", "player.average_score_desc"),
+        ("player.fourth_avoidance", "player.fourth_avoidance_desc"),
+        ("player.bust_avoidance", "player.bust_avoidance_desc"),
+        ("player.firepower", "player.firepower_desc"),
+    )
+    labels = [translate(label_key) for label_key, _ in label_keys]
+    descriptions = [translate(desc_key) for _, desc_key in label_keys]
+    label_lines_list = [
+        label.split(" ")
+        if label_key in {"player.fourth_avoidance", "player.bust_avoidance"} and " " in label
+        else [label]
+        for (label_key, _), label in zip(label_keys, labels)
     ]
-
-    center_x, center_y, radius = 180, 166, 92
-    grid_polygons = []
-    for factor in (0.25, 0.5, 0.75, 1.0):
-        points = []
-        for index in range(6):
-            angle = -math.pi / 2 + index * math.pi / 3
-            points.append(f"{center_x + math.cos(angle) * radius * factor:.1f},{center_y + math.sin(angle) * radius * factor:.1f}")
-        grid_polygons.append(" ".join(points))
-
-    metrics = []
-    data_points = []
-    for index, (label_key, description_key, normalized, display_value) in enumerate(metric_specs):
-        label = translate(label_key)
-        label_lines = (
-            label.split(" ")
-            if label_key in {"player.fourth_avoidance", "player.bust_avoidance"} and " " in label
-            else [label]
-        )
-        angle = -math.pi / 2 + index * math.pi / 3
-        axis_x = center_x + math.cos(angle) * radius
-        axis_y = center_y + math.sin(angle) * radius
-        value_radius = radius * max(0, min(float(normalized), 100)) / 100
-        data_points.append(f"{center_x + math.cos(angle) * value_radius:.1f},{center_y + math.sin(angle) * value_radius:.1f}")
-        label_radius = 126
-        label_x = center_x + math.cos(angle) * label_radius
-        label_y = center_y + math.sin(angle) * label_radius
-        horizontal = math.cos(angle)
-        anchor = "start" if horizontal > 0.35 else "end" if horizontal < -0.35 else "middle"
-        metrics.append(
-            {
-                "label": label,
-                "label_lines": label_lines,
-                "description": translate(description_key),
-                "value": display_value,
-                "normalized": round(float(normalized), 1),
-                "axis_x": round(axis_x, 1),
-                "axis_y": round(axis_y, 1),
-                "label_x": round(label_x, 1),
-                "label_y": round(label_y, 1),
-                "anchor": anchor,
-            }
-        )
-
+    geometry = _build_radar_geometry(
+        values,
+        labels,
+        display,
+        label_lines_list=label_lines_list,
+        descriptions=descriptions,
+    )
     return {
         "has_data": match_count > 0,
         "match_count": match_count,
-        "center_x": center_x,
-        "center_y": center_y,
-        "grid_polygons": grid_polygons,
-        "data_points": " ".join(data_points),
-        "metrics": metrics,
+        **geometry,
         "tobi_count": int(raw["tobi_count"]),
         "tobi_note": translate(
             "player.tobi_note",
@@ -131,61 +172,15 @@ def build_vector_radar(
     ``display_values`` 若提供，则用它作为各轴标签的展示文本（如带单位的点值），
     否则回退为 ``f"{value:.1f}{suffix}"``。
     """
-    center_x, center_y, radius = 180, 166, 92
-    grid_polygons = []
-    for factor in (0.25, 0.5, 0.75, 1.0):
-        points = []
-        for index in range(6):
-            angle = -math.pi / 2 + index * math.pi / 3
-            points.append(
-                f"{center_x + math.cos(angle) * radius * factor:.1f},"
-                f"{center_y + math.sin(angle) * radius * factor:.1f}"
-            )
-        grid_polygons.append(" ".join(points))
-
-    metrics = []
-    data_points = []
-    for index in range(6):
-        value = max(0.0, min(float(values[index]), 100.0))
-        angle = -math.pi / 2 + index * math.pi / 3
-        axis_x = center_x + math.cos(angle) * radius
-        axis_y = center_y + math.sin(angle) * radius
-        value_radius = radius * value / 100
-        data_points.append(
-            f"{center_x + math.cos(angle) * value_radius:.1f},"
-            f"{center_y + math.sin(angle) * value_radius:.1f}"
-        )
-        label_radius = 126
-        label_x = center_x + math.cos(angle) * label_radius
-        label_y = center_y + math.sin(angle) * label_radius
-        horizontal = math.cos(angle)
-        anchor = "start" if horizontal > 0.35 else "end" if horizontal < -0.35 else "middle"
-        label = labels[index] if index < len(labels) else ""
-        value_display = (
-            display_values[index]
-            if display_values and index < len(display_values)
-            else f"{value:.1f}{suffix}"
-        )
-        metrics.append(
-            {
-                "label": label,
-                "label_lines": [label],
-                "value": value_display,
-                "normalized": round(value, 1),
-                "axis_x": round(axis_x, 1),
-                "axis_y": round(axis_y, 1),
-                "label_x": round(label_x, 1),
-                "label_y": round(label_y, 1),
-                "anchor": anchor,
-            }
-        )
+    resolved_display = [
+        display_values[index]
+        if display_values and index < len(display_values)
+        else f"{_clip100(values[index]):.1f}{suffix}"
+        for index in range(6)
+    ]
     return {
         "has_data": True,
-        "center_x": center_x,
-        "center_y": center_y,
-        "grid_polygons": grid_polygons,
-        "data_points": " ".join(data_points),
-        "metrics": metrics,
+        **_build_radar_geometry(values, labels, resolved_display),
     }
 
 
@@ -305,14 +300,13 @@ def season_radar_median(season_id: int) -> dict:
     normalized = _radar_values(median_raw)
     display = _radar_display(median_raw)
 
-    center_x, center_y, radius = 180, 166, 92
     points: list[str] = []
     nodes: list[dict] = []
     for index, value in enumerate(normalized):
-        angle = -math.pi / 2 + index * math.pi / 3
-        value_radius = radius * max(0, min(float(value), 100)) / 100
-        x = round(center_x + math.cos(angle) * value_radius, 1)
-        y = round(center_y + math.sin(angle) * value_radius, 1)
+        angle = _radar_angle(index)
+        value_radius = _RADAR_RADIUS * _clip100(value) / 100
+        x = round(_RADAR_CENTER_X + math.cos(angle) * value_radius, 1)
+        y = round(_RADAR_CENTER_Y + math.sin(angle) * value_radius, 1)
         points.append(f"{x},{y}")
         nodes.append({"x": x, "y": y})
 
@@ -497,24 +491,3 @@ def build_seat_stats(entries: list[sqlite3.Row]) -> dict:
             }
         )
     return {"has_data": total > 0, "games": total, "rows": rows}
-
-
-def get_penalty_records(season_id: int) -> list[sqlite3.Row]:
-    """返回赛季罚则明细，供规则页审计展示。"""
-    return query_all(
-        """
-        select
-            p.*,
-            u.display_name as player_name,
-            m.played_at,
-            m.table_name,
-            r.display_name as referee_name
-        from penalties p
-        join users u on u.id = p.user_id
-        join matches m on m.id = p.match_id
-        left join users r on r.id = p.created_by
-        where p.season_id = ?
-        order by m.played_at desc, p.id desc
-        """,
-        (season_id,),
-    )

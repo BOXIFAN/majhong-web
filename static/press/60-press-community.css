@@ -233,6 +233,18 @@ html[data-theme="press"] .meetup-status-bar.is-archived {
   border-left-color: var(--p-rule);
 }
 
+/* 归档徽标（全站通用：活动详情状态条 / 赛季 / 荣誉墙 / 排行榜 / 首页）
+   10-press-shell.css 给的是「虚线框 + --p-ink-55 字 + 透明底」，落在墨底状态条上
+   底色与文字都是墨 #16130f，实测对比度 1.00:1，「已结束」三个字完全不可见。
+   改成「纸底 + 墨字 + 朱红描边」：在纸面与墨底状态条上都可读，
+   并与「进行中」的墨底纸白字块区分开。 */
+html[data-theme="press"] .r-status.is-archived {
+  border: 1px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+}
+
 html[data-theme="press"] .meetup-status-text {
   color: var(--p-paper);
   font-family: var(--p-mono);
@@ -241,7 +253,9 @@ html[data-theme="press"] .meetup-status-text {
 }
 
 html[data-theme="press"] .meetup-status-sep {
-  color: var(--p-red);
+  /* 墨底上的朱红分隔点只有 3.45:1；分隔点是 aria-hidden 的纯装饰，
+     改用墨底反白档的次级色后与两侧纸白文字同一色系。 */
+  color: var(--p-paper-55);
 }
 
 html[data-theme="press"] .meetup-signed {
@@ -449,8 +463,14 @@ html[data-theme="press"] .rules-keyfacts {
   box-shadow: none;
 }
 
-html[data-theme="press"] .rules-keyfacts > div {
+html[data-theme="press"] .rules-keyfacts > div + div {
   border-left: 1px solid var(--p-rule);
+}
+
+@media (max-width: 560px) {
+  html[data-theme="press"] .rules-keyfacts > div:nth-child(odd) {
+    border-left: 0;
+  }
 }
 
 html[data-theme="press"] .rules-keyfacts dt {
@@ -511,24 +531,35 @@ html[data-theme="press"] .rules-toc__items {
   border-top: 1px solid var(--p-rule);
 }
 
+/* 目录项：默认主题是 8px 圆角 + 悬停/当前项的薄荷绿底
+   （rgba(15,118,110,0.055) 与 linear-gradient(…0.11 → 0.03)），
+   press 只覆盖了 color / box-shadow，背景仍漏出 #dfe3d6 / #e9e7da。
+   这里补齐 background / border-radius / font-weight / 左右内边距：
+   左右内边距缺失会让相邻两项粘成「基础分数02 宝牌规则03」。 */
 html[data-theme="press"] .rules-toc a {
-  padding: var(--p-sp-2) 0;
+  gap: var(--p-sp-3);
+  padding: var(--p-sp-2) var(--p-sp-3);
   border-bottom: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: transparent;
   color: var(--p-ink-72);
   font-size: var(--p-fs-sm);
 }
 
-html[data-theme="press"] .rules-toc a:hover,
-html[data-theme="press"] .rules-toc a.is-active {
+html[data-theme="press"] .rules-toc a:hover {
+  background: var(--p-paper-3);
   color: var(--p-ink);
 }
 
 html[data-theme="press"] .rules-toc a.is-active {
+  background: var(--p-red-soft);
+  color: var(--p-ink);
+  font-weight: 700;
   box-shadow: inset 3px 0 0 var(--p-red);
-  padding-left: var(--p-sp-2);
 }
 
 html[data-theme="press"] .rules-toc__num {
+  flex: 0 0 auto;
   color: var(--p-ink-38);
   font-family: var(--p-mono);
   font-size: var(--p-fs-xs);
@@ -636,12 +667,23 @@ html[data-theme="press"] .rules-terms {
   line-height: 1.9;
 }
 
+/* 术语切换：默认主题在 ≤960px 是 r=999 的胶囊，press 改直角 + 1px 实线墨框 */
 html[data-theme="press"] .rules-terms-toggle {
   min-height: 44px;
+  padding: var(--p-sp-2) var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
   color: var(--p-ink);
   font-family: var(--p-mono);
   font-size: var(--p-fs-xs);
   letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .rules-terms-toggle[aria-pressed="true"] {
+  border-color: var(--p-red);
+  background: var(--p-red-soft);
+  color: var(--p-red-deep);
 }
 
 /* 2.5 规则总览：存档赛季清单 */
@@ -694,6 +736,28 @@ html[data-theme="press"] .rules-archive__empty {
   color: var(--p-ink-55);
   font-family: var(--p-mono);
   font-size: var(--p-fs-xs);
+}
+
+/* 2.6 赛季详情「删除赛季」危险区（_season_delete_form.html）
+   static/style.css 里是 14px 圆角 + 粉白渐变底 + 白色内阴影，press 未覆盖：
+   改成直角 + 1px 朱红实线，底色回到纸面，去掉白色内阴影。 */
+html[data-theme="press"] .danger-zone {
+  border: 1px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .danger-zone summary {
+  color: var(--p-red-deep);
+}
+
+html[data-theme="press"] .danger-zone-content {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .danger-zone-content p {
+  color: var(--p-ink-72);
 }
 
 /* ==========================================================================
@@ -807,6 +871,12 @@ html[data-theme="press"] .honours-avatar img {
   border-radius: var(--p-radius);
 }
 
+/* 统计格 / 表格里的头像字被默认主题压到 11px / 10px，press 统一到 12px */
+html[data-theme="press"] .honours-stat .honours-avatar,
+html[data-theme="press"] .honours-table-player .honours-avatar {
+  font-size: var(--p-fs-xs);
+}
+
 html[data-theme="press"] .honours-player-copy strong {
   color: var(--p-ink);
   font-size: var(--p-fs-sm);
@@ -888,8 +958,19 @@ html[data-theme="press"] .honours-cup-title {
   font-weight: 700;
 }
 
+/* 奖杯图标块：默认主题是 #fff 纯白底 + 10px 圆角，press 改纸底 + 1px 直角墨框。
+   svg 用 stroke 而不是 currentColor，下面补一条让上面的 color 真正生效，
+   否则图标描边仍是默认主题的 --r-gold。 */
 html[data-theme="press"] .honours-cup-icon {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
   color: var(--p-red);
+}
+
+html[data-theme="press"] .honours-cup-icon svg,
+html[data-theme="press"] .honours-cup.is-yakitori .honours-cup-icon svg {
+  stroke: currentColor;
 }
 
 html[data-theme="press"] .honours-cup.is-yakitori .honours-cup-icon {
@@ -1081,6 +1162,7 @@ html[data-theme="press"] .board-rules-details {
 
 html[data-theme="press"] .board-rules-summary {
   min-height: 44px;
+  border-radius: var(--p-radius);
   color: var(--p-ink);
   font-family: var(--p-mono);
   font-size: var(--p-fs-xs);
@@ -1386,6 +1468,13 @@ html[data-theme="press"] .board-fab:hover {
   background: var(--p-red-deep);
 }
 
+@media (max-width: 760px) {
+  html[data-theme="press"] .board-fab {
+    min-width: 48px;
+    min-height: 48px;
+  }
+}
+
 /* ==========================================================================
    五、关于
    ========================================================================== */
@@ -1630,7 +1719,20 @@ html[data-theme="press"] .about-avatar {
   border: 1px solid var(--p-ink);
   border-radius: var(--p-radius);
   background: var(--p-paper-3);
+  color: var(--p-ink);
   box-shadow: none;
+}
+
+/* 默认主题给 --2…--6 各写了一组彩色字（#34496b / #8a4636 / #4d5a2a / #6b4358），
+   底色已被上面压成 --p-paper-3，字色统一收敛到墨。
+   朱红档不用作字色：--p-red 在 --p-paper-3 上只有 4.20:1，14px 粗体需要 4.5:1。 */
+html[data-theme="press"] .about-avatar--2,
+html[data-theme="press"] .about-avatar--3,
+html[data-theme="press"] .about-avatar--4,
+html[data-theme="press"] .about-avatar--5,
+html[data-theme="press"] .about-avatar--6 {
+  background: var(--p-paper-3);
+  color: var(--p-ink);
 }
 
 html[data-theme="press"] .about-person-text strong {
@@ -1835,6 +1937,54 @@ html[data-theme="press"] .announcement-content h3 {
 
   html[data-theme="press"] .board-card:hover {
     box-shadow: none;
+  }
+
+  /* 荣誉墙元信息：flex 换行时独立的 .sep 会孤立在行尾（390 下「60 局 ·」/「12 位玩家」）。
+     把分隔点绑到后一段：隐藏独立 .sep，由后一段自带 ::before 前缀点，
+     点与文字同属一个盒，永远不会单独落在行尾。 */
+  html[data-theme="press"] .honours-meta .sep {
+    display: none;
+  }
+
+  html[data-theme="press"] .honours-meta > span:not(.sep):not(.r-status)::before {
+    content: "·";
+    margin-right: var(--p-sp-2);
+    color: var(--p-red);
+  }
+}
+
+/* 赛季规则目录：默认主题在 ≤960px 把 8 项横排成一条可滑动条，
+   390 下单项约 79px、合计 632px > 390，只露出前 4 项且第 4 项被硬切。
+   ≤560px 改成纵向列表（每项一行，8 条全部可读），并取消吸顶——
+   8 行 × 44px 会永久占掉小屏近一半高度；目录不再吸顶后，
+   章节的 scroll-margin-top 只需避让页头。 */
+@media (max-width: 560px) {
+  html[data-theme="press"] .rules-page {
+    --rules-anchor-offset: calc(var(--rules-sticky-top) + var(--p-sp-4));
+  }
+
+  html[data-theme="press"] .rules-toc {
+    position: static;
+    padding: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .rules-toc__items {
+    display: grid;
+    gap: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  html[data-theme="press"] .rules-toc__items li {
+    flex: initial;
+    scroll-snap-align: none;
+  }
+
+  html[data-theme="press"] .rules-toc a {
+    gap: var(--p-sp-3);
+    white-space: normal;
   }
 }
 

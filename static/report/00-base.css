@@ -544,8 +544,8 @@ html body .site-shell :is(a, button, summary):focus:not(:focus-visible) {
 input.r-field-invalid,
 select.r-field-invalid,
 textarea.r-field-invalid {
-  border-color: var(--r-danger) !important;
-  box-shadow: 0 0 0 1px var(--r-danger) inset !important;
+  border-color: var(--r-danger);
+  box-shadow: 0 0 0 1px var(--r-danger) inset;
 }
 
 /* 空状态模板（P1 提升 5：鸟 + 一句人话 + 一个动作） */

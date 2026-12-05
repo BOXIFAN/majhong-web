@@ -33,7 +33,8 @@ create table users (
   is_deleted integer not null default 0,
   deleted_at text,
   avatar text,
-  avatar_upload text
+  avatar_upload text,
+  preferences_json text not null default '{}'
 );
 
 -- 社群内容与活动报名

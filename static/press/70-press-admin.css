@@ -86,7 +86,11 @@ html[data-theme="press"] .admin-user-card:first-child {
 }
 
 html[data-theme="press"] .admin-user-card.is-deleted {
-  opacity: 0.72;
+  /* 整卡 0.72 透明度会把「已删除」徽标、邮箱、删除时间一起压到 3.17:1。
+     删除态改用纸底 + 3px 朱红左标线表达，文字保持正文对比度。 */
+  opacity: 1;
+  background: var(--p-paper-2);
+  box-shadow: inset 3px 0 0 var(--p-red);
 }
 
 html[data-theme="press"] .admin-user-card .account-avatar {
@@ -469,7 +473,7 @@ html[data-theme="press"] .pie-legend {
   border-top: 1px solid var(--p-rule);
 }
 
-html[data-theme="press"] .pie-legend li {
+html[data-theme="press"] .pie-legend li:not(.pie-legend-head) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
@@ -844,7 +848,7 @@ html[data-theme="press"] .honours-admin-empty {
     font-size: var(--p-fs-lg);
   }
 
-  html[data-theme="press"] .pie-legend li {
+  html[data-theme="press"] .pie-legend li:not(.pie-legend-head) {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 

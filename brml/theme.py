@@ -11,9 +11,11 @@
 
 from __future__ import annotations
 
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlencode
 
 from flask import request, url_for
+
+from brml.urls import safe_next_url  # noqa: F401 - 保留对外导出兼容路由与测试
 
 DEFAULT_THEME = "default"
 PRESS_THEME = "press"
@@ -45,6 +47,12 @@ THEME_COLORS = {
     PRESS_THEME: "#f2ecdf",
 }
 
+# 各主题对应的品牌标志 SVG：薄荷主题用圆角松石绿，印刷主题用直角墨黑朱红。
+THEME_LOGOS = {
+    DEFAULT_THEME: "brml-logo-mint.svg",
+    PRESS_THEME: "brml-logo.svg",
+}
+
 
 def normalize_theme(name: str | None) -> str | None:
     """只接受已登记的主题名，其余一律视为未知。"""
@@ -71,14 +79,3 @@ def theme_switch_url(target: str) -> str:
     next_url = request.path + (f"?{urlencode(kept)}" if kept else "")
     # next 整体编码，避免它自带的 ? / & 被当成 /theme/<name> 自己的查询参数。
     return f"{url_for('set_theme', name=target)}?next={quote(next_url, safe='')}"
-
-
-def safe_next_url(candidate: str | None) -> str:
-    """只允许回到本站相对路径，避免 `/theme/<name>` 变成开放重定向。"""
-    if candidate:
-        parts = urlsplit(candidate)
-        if parts.scheme in ("", "http", "https") and parts.netloc in ("", request.host):
-            path = parts.path or "/"
-            if path.startswith("/") and not path.startswith("//") and not path.startswith("/\\"):
-                return path + (f"?{parts.query}" if parts.query else "")
-    return url_for("index")

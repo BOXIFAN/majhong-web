@@ -107,7 +107,9 @@ html[data-theme="press"] .home-page .home-hero h1 span {
 }
 
 html[data-theme="press"] .home-page .home-hero-lead {
-  max-width: 30em;
+  /* 30em 时中文副标题断成「…也一起连接社 / 群。」，末行只剩两个字。
+     收到 24em 后约 24 字一行，33 字文案分成 24 + 9 两行，末行不再孤字。 */
+  max-width: 24em;
   margin: 0 0 var(--p-sp-5);
   color: var(--p-ink-72);
   font-family: var(--p-song);
@@ -756,6 +758,7 @@ html[data-theme="press"] .home-page .explore-icon.explore-rank {
 
 html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i {
   width: 10px;
+  border-radius: var(--p-radius);
   background: var(--p-ink);
 }
 
@@ -1198,7 +1201,8 @@ html[data-theme="press"] .home-page .community-contacts .contact-link:focus-visi
   html[data-theme="press"] .home-page .home-hero h1 {
     margin-bottom: var(--p-sp-3);
     font-size: var(--p-fs-2xl);
-    line-height: 0.94;
+    /* 0.94 时 390 宽三行压缩大写的上下行几乎贴合；提到 1.0 让行间有呼吸位。 */
+    line-height: 1;
   }
 
   html[data-theme="press"] .home-page .home-hero h1 span {
@@ -1286,6 +1290,8 @@ html[data-theme="press"] .home-page .community-contacts .contact-link:focus-visi
   html[data-theme="press"] .home-page .season-heading h2 {
     font-size: var(--p-fs-base);
     letter-spacing: 0.04em;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   html[data-theme="press"] .home-page .season-stats > div {

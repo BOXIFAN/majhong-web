@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 from flask import current_app, g, has_app_context
 
@@ -30,8 +32,10 @@ def get_db() -> sqlite3.Connection:
         ensure_database_initialized()
         path = database_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        g.db = sqlite3.connect(path)
-        # 旧库可能已有孤儿记录，但启用约束仍可阻止后续写入制造新的孤儿记录。
+        g.db = sqlite3.connect(path, timeout=5.0)
+        # WAL + busy_timeout 减少并发写入时的锁冲突；外键约束防止孤儿记录。
+        g.db.execute("pragma busy_timeout = 5000")
+        g.db.execute("pragma journal_mode = wal")
         g.db.execute("pragma foreign_keys = on")
         g.db.row_factory = sqlite3.Row
     return g.db
@@ -51,8 +55,20 @@ def ensure_database_initialized() -> None:
     init_db()
 
 
+@contextmanager
+def transaction() -> Iterator[sqlite3.Connection]:
+    """把多条写语句包在同一事务中：正常结束提交，异常自动回滚。"""
+    db = get_db()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
 def execute(sql: str, params: tuple = ()) -> None:
-    """执行单条写语句并立即提交；多语句事务应直接使用 ``get_db``。"""
+    """执行单条写语句并立即提交；多语句事务应使用 ``transaction()``。"""
     db = get_db()
     db.execute(sql, params)
     db.commit()
@@ -66,6 +82,13 @@ def query_one(sql: str, params: tuple = ()) -> sqlite3.Row | None:
 def query_all(sql: str, params: tuple = ()) -> list[sqlite3.Row]:
     """执行查询并返回全部结果。"""
     return get_db().execute(sql, params).fetchall()
+
+
+def active_users() -> list[sqlite3.Row]:
+    """返回所有未软删除用户的编号与显示名（供下拉选择等复用）。"""
+    return query_all(
+        "select id, display_name from users where is_deleted = 0 order by display_name"
+    )
 
 
 def init_db(*, force: bool = False) -> None:
@@ -95,3 +118,7 @@ def init_db(*, force: bool = False) -> None:
         seed_demo_data(db, admin_id)
     db.commit()
     db.close()
+    # 重建库后清除进程内的迁移缓存，确保下次请求会重新确认表结构。
+    from brml.migrations import reset_schema_cache
+
+    reset_schema_cache(path)

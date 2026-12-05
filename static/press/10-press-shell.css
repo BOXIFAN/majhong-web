@@ -129,11 +129,12 @@ html[data-theme="press"] .site-shell {
   html[data-theme="press"] .sidebar > .brand .brand-mark {
     width: 52px;
     height: 52px;
-    padding: 2px;
-    border: 1px solid var(--p-rule-strong);
+    padding: 0;
+    border: 0;
     border-radius: var(--p-radius);
-    background: var(--p-paper-2);
-    /* 印章式硬偏移，不用柔和阴影 */
+    background: transparent;
+    filter: none;
+    /* 印章式硬偏移，紧贴 SVG 自身墨框，避免内外双框 */
     box-shadow: 2px 2px 0 var(--p-ink);
   }
 
@@ -304,6 +305,12 @@ html[data-theme="press"] .site-shell {
     gap: var(--p-sp-2) var(--p-sp-3);
   }
 
+  html[data-theme="press"] .sidebar .account-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--p-sp-2);
+  }
+
   html[data-theme="press"] .sidebar .account-avatar {
     width: 34px;
     height: 34px;
@@ -362,6 +369,44 @@ html[data-theme="press"] .site-shell {
     width: auto;
     min-height: 32px;
     padding: 0 var(--p-sp-3);
+  }
+
+  /* 2.1.1 英文态主导航：13 项（超管）在 1440 / 1280 下必须单行不换行、不截断。
+     语言标记依据 templates/base.html 第 15 行：
+       <html lang="{{ 'zh-CN' if locale == 'zh' else 'en' }}" data-theme="{{ theme }}">
+     即英文态 = html[lang="en"]，中文态 = html[lang="zh-CN"]；项目里已有同款先例
+     （static/report/60-about.css 用 html[lang="en"]）。本块只在英文态生效，
+     中文态导航的字号、内边距、竖线全部保持原样。
+
+     为什么必须收紧：英文标签比中文长得多（Board Moderation / Manage Announcements /
+     Books / Finance …），按默认的 14px + 12px 内边距 + 0.02em 字距，13 项实测约
+     1600px，而 1440 视口下导航条只有 1344px、1280 视口只有 1184px
+     （视口宽 − 2×48px 报头内边距），必然掉行。
+     收紧后（--p-cond 窄体字族 + 13px + 0 字距 + 8px 内边距）13 项约 1040px，
+     1280 视口余量 144px、1440 视口余量 304px；当前项加粗到 700 再多约 22px，
+     仍在余量内。字号 13px ≥ 评审下限 13px，项内左右内边距 8px ≥ 下限 8px。
+
+     竖线从 border-left 改成 border-right：flex 项之间 gap 为 0，
+     「前一项的右边框」与「后一项的左边框」占同一像素列，单行时视觉完全等价；
+     好处是万一在更窄的窗口仍然换行，第二行行首不会再出现孤立的竖线。
+     不设 font-weight：避免盖掉上面 aria-current 的 700 加粗。 */
+  html[data-theme="press"][lang="en"] .sidebar .nav a {
+    padding-inline: var(--p-sp-2);
+    border-left: 0;
+    border-right: 1px solid var(--p-rule);
+    font-family: var(--p-cond);
+    font-size: var(--p-fs-nav);
+    letter-spacing: 0;
+  }
+
+  /* 首项仍然贴齐报头左缘；这两条与上面同特异性，靠层叠顺序胜出。 */
+  html[data-theme="press"][lang="en"] .sidebar .nav a:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  html[data-theme="press"][lang="en"] .sidebar .nav a:last-child {
+    border-right: 0;
   }
 }
 
@@ -429,9 +474,11 @@ html[data-theme="press"] .site-footer-brand {
 html[data-theme="press"] .site-footer-brand .brand-mark {
   width: 40px;
   height: 40px;
-  padding: 2px;
-  border: 1px solid var(--p-rule-strong);
+  padding: 0;
+  border: 0;
   border-radius: var(--p-radius);
+  background: transparent;
+  filter: none;
   box-shadow: 2px 2px 0 var(--p-ink);
 }
 
@@ -750,6 +797,34 @@ html[data-theme="press"] .contact-link.is-copied .contact-icon {
   border-color: var(--p-red);
 }
 
+/* 关于页「RED」图标文字：static/style.css 的 .contact-rednote .contact-icon 把
+   font-size 压到 9px，印刷主题里这个尺寸已经看不清，提到 --p-fs-xs（12px）。
+   letter-spacing 同步归零：9px 时靠 -0.03em 硬挤才塞得进 34px 方牌，12px 不需要。
+   选择器比 style.css 多一层 html[data-theme] 属性前缀，特异性更高，不靠 !important。 */
+html[data-theme="press"] .contact-rednote .contact-icon {
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0;
+}
+
+/* hover / 已复制态：style.css 给 .contact-link 铺了纯白半透明底
+   （rgba(255, 255, 255, 0.38)），印刷主题不做白色高光，底色改回透明，
+   强调交给上面那组图标变朱红。 */
+html[data-theme="press"] .contact-link:hover,
+html[data-theme="press"] .contact-link:focus-visible,
+html[data-theme="press"] .contact-link.is-copied {
+  color: var(--p-red-deep);
+  background: transparent;
+}
+
+/* 紧凑排布（.contact-block.is-compact）里 style.css 额外做了上移 + 放大，
+   印刷主题不用位移与缩放，这里关掉。 */
+html[data-theme="press"] .contact-block.is-compact .contact-link:hover,
+html[data-theme="press"] .contact-block.is-compact .contact-link:focus-visible,
+html[data-theme="press"] .contact-block.is-compact .contact-link.is-copied {
+  background: transparent;
+  transform: none;
+}
+
 /* --------------------------------------------------------------------------
    6. 按钮
    主操作 = 墨黑实底纸白字；次操作 = 墨线描边；危险操作 = 朱红描边。
@@ -958,7 +1033,9 @@ html[data-theme="press"] label {
 
 html[data-theme="press"] .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--p-sp-4);
+  min-width: 0;
 }
 
 html[data-theme="press"] .form-grid {
@@ -1409,10 +1486,11 @@ html[data-theme="press"] .searchable-select-list {
 }
 
 /* 自定义细墨滚动条：JS 按可用高度裁切列表（上限 250px），
-   系统 overlay 滚动条在 macOS 上是隐藏的，会让「还有更多」看不出来。 */
+   系统 overlay 滚动条在 macOS 上是隐藏的，会让「还有更多」看不出来。
+   滚动条拇指是纯装饰，用 --p-ink-30（装饰档），不占用承载信息的 --p-ink-38。 */
 html[data-theme="press"] .searchable-select-list {
   scrollbar-width: thin;
-  scrollbar-color: var(--p-ink-38) transparent;
+  scrollbar-color: var(--p-ink-30) transparent;
 }
 
 html[data-theme="press"] .searchable-select-list::-webkit-scrollbar {
@@ -1426,7 +1504,7 @@ html[data-theme="press"] .searchable-select-list::-webkit-scrollbar-track {
 html[data-theme="press"] .searchable-select-list::-webkit-scrollbar-thumb {
   border: 2px solid var(--p-paper-3);
   border-radius: 0;
-  background: var(--p-ink-38);
+  background: var(--p-ink-30);
 }
 
 html[data-theme="press"] .searchable-select-option {
@@ -1503,9 +1581,11 @@ html[data-theme="press"] .searchable-select-empty {
   html[data-theme="press"] .mobile-topbar .brand-mark {
     width: 40px;
     height: 40px;
-    padding: 2px;
-    border: 1px solid var(--p-rule-strong);
+    padding: 0;
+    border: 0;
     border-radius: var(--p-radius);
+    background: transparent;
+    filter: none;
     box-shadow: 2px 2px 0 var(--p-ink);
   }
 
@@ -1553,8 +1633,8 @@ html[data-theme="press"] .searchable-select-empty {
 
   /* 抽屉：整屏纸面，头部墨线分隔，导航改成细线行。 */
   html[data-theme="press"] .mobile-menu {
-    /* 语言 / 主题各占一行，第五行给账号卡；导航吃剩下的高度并自己滚动。 */
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    /* 头部 + 滚动导航 + 语言切换 + 账号卡共 4 行。 */
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     gap: var(--p-sp-3);
     border: 0;
     border-bottom: 3px solid var(--p-rule-strong);
@@ -1579,9 +1659,12 @@ html[data-theme="press"] .searchable-select-empty {
   html[data-theme="press"] .mobile-menu-head .brand-mark {
     width: 38px;
     height: 38px;
-    padding: 2px;
-    border: 1px solid var(--p-rule-strong);
+    padding: 0;
+    border: 0;
     border-radius: var(--p-radius);
+    background: transparent;
+    filter: none;
+    box-shadow: 2px 2px 0 var(--p-ink);
   }
 
   html[data-theme="press"] .mobile-menu-head .brand strong {
@@ -1749,14 +1832,20 @@ html[data-theme="press"] .searchable-select-empty {
     font-size: var(--p-fs-xs);
   }
 
-  html[data-theme="press"] .mobile-menu .account-actions {
+  html[data-theme="press"] .mobile-menu .account-actions,
+  html[data-theme="press"] .mobile-menu .account-card-actions {
     display: flex;
     flex: 1 0 100%;
+    width: 100%;
     gap: var(--p-sp-2);
   }
 
-  html[data-theme="press"] .mobile-menu .account-actions .logout-button {
+  html[data-theme="press"] .mobile-menu .account-actions .logout-button,
+  html[data-theme="press"] .mobile-menu .account-card-actions .logout-button {
     flex: 1 1 0;
+    min-height: 44px;
+    width: auto;
+  }
     min-height: 44px;
     width: auto;
   }
@@ -1876,6 +1965,13 @@ html[data-theme="press"] .searchable-select-empty {
   html[data-theme="press"] .site-footer-credit {
     flex-direction: column;
     gap: var(--p-sp-1);
+  }
+}
+
+@media (max-width: 560px) {
+  html[data-theme="press"] .table-wrap {
+    margin-inline: 0;
+    padding-inline: 0;
   }
 }
 

@@ -12,19 +12,33 @@ def calculate_placements(scores: list[int]) -> list[float]:
     return placements
 
 
+def calculate_score_breakdown(scores: list[int], point_rules: dict | None) -> tuple[int, list[tuple[float, float, float]]]:
+    """返回 ``(返还点, [(顺位, 素点分, 均分后 UMA), ...])``；供计分与详情拆解共用。"""
+    rules = point_rules or {}
+    return_points = int(rules.get("return_points", rules.get("default_starting_points", 30000)))
+    placements = calculate_placements(scores)
+    uma = get_uma_points(scores, return_points, rules) if rules else {}
+    sorted_scores = sorted(scores, reverse=True)
+    breakdown: list[tuple[float, float, float]] = []
+    for score, placement in zip(scores, placements):
+        tied_places = [idx + 1 for idx, item in enumerate(sorted_scores) if item == score]
+        avg_uma = (
+            sum(uma.get(place, 0) for place in tied_places) / len(tied_places)
+            if uma and tied_places
+            else 0.0
+        )
+        base = (score - return_points) / 1000
+        breakdown.append((placement, base, avg_uma))
+    return return_points, breakdown
+
+
 def calculate_rank_points(scores: list[int], placements: list[float], rules: dict, penalties: list[int]) -> list[float]:
     """计算 ``(终局点-返还点)/1000 + UMA - 罚分``，同点均分对应 UMA。"""
-    point_rules = rules["points"]
-    return_points = int(point_rules.get("return_points", point_rules["default_starting_points"]))
-    uma = get_uma_points(scores, return_points, point_rules)
-    results = []
-    sorted_scores = sorted(scores, reverse=True)
-    for score, placement, penalty in zip(scores, placements, penalties):
-        tied_places = [idx + 1 for idx, item in enumerate(sorted_scores) if item == score]
-        avg_uma = sum(uma[place] for place in tied_places) / len(tied_places)
-        base = (score - return_points) / 1000
-        results.append(round(base + avg_uma - penalty, 1))
-    return results
+    _, breakdown = calculate_score_breakdown(scores, rules["points"])
+    return [
+        round(base + avg_uma - penalty, 1)
+        for (_, base, avg_uma), penalty in zip(breakdown, penalties)
+    ]
 
 
 def get_uma_points(scores: list[int], return_points: int, point_rules: dict) -> dict[int, int]:
@@ -47,24 +61,5 @@ def get_uma_points(scores: list[int], return_points: int, point_rules: dict) -> 
         3: int(point_rules["uma_3rd"]),
         4: int(point_rules["uma_4th"]),
     }
-
-
-def placement_to_places(placement: float) -> list[int]:
-    """把平均顺位还原为占用名次，用于同分情况下的统计。"""
-    if placement == 1:
-        return [1]
-    if placement == 2:
-        return [2]
-    if placement == 3:
-        return [3]
-    if placement == 4:
-        return [4]
-    if placement == 1.5:
-        return [1, 2]
-    if placement == 2.5:
-        return [2, 3]
-    if placement == 3.5:
-        return [3, 4]
-    return [1, 2, 3, 4]
 
 

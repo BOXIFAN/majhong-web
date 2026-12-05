@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 from datetime import date, datetime
 
 from flask import Response, flash, g, redirect, render_template, request, url_for
 
 from brml.auth import role_required
-from brml.db import execute, get_db, query_all, query_one
+from brml.db import active_users, execute, query_all, query_one
 from brml.finance import (
     EXPENSE_COLORS,
     INCOME_COLORS,
     fetch_transactions,
-    member_income_stats,
     summary,
 )
 from brml.i18n import translate
@@ -22,18 +22,12 @@ from brml.theme import resolve_theme
 from brml.timeutils import now
 
 
-def _active_users() -> list:
-    return query_all(
-        "select id, display_name from users where is_deleted = 0 order by display_name"
-    )
-
-
 def _parse_amount(value: str):
     try:
         amount = float(value)
     except (TypeError, ValueError):
         return None
-    if amount <= 0:
+    if not math.isfinite(amount) or amount <= 0:
         return None
     return round(amount, 2)
 
@@ -195,7 +189,7 @@ def register_routes(app) -> None:
         return render_template(
             "finance_form.html",
             transaction=transaction,
-            members=_active_users(),
+            members=active_users(),
         )
 
     @app.route("/admin/finance/<int:transaction_id>/delete", methods=("POST",))

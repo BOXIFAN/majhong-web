@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from flask import request, session
+from flask import has_request_context, request, session
 
 SUPPORTED_LOCALES = ("zh", "en")
 
@@ -1237,6 +1237,8 @@ except Exception:  # pragma: no cover
 
 def get_locale() -> str:
     """优先使用会话语言，其次协商浏览器语言，最后回退到中文。"""
+    if not has_request_context():
+        return "zh"
     selected = session.get("locale")
     if selected in SUPPORTED_LOCALES:
         return selected

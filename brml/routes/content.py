@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from flask import flash, g, redirect, render_template, request, session, url_for
 
 from brml.auth import role_required
 from brml.db import execute, query_all, query_one
 from brml.i18n import SUPPORTED_LOCALES, get_locale, translate
-from brml.match_service import current_season
+from brml.match_service import current_season, fetch_match_entries_map, list_seasons
+from brml.theme import THEME_LOGOS, resolve_theme
 from brml.timeutils import WEEKDAY_LABELS, now, weekday_label
+from brml.urls import safe_next_url
 
 
 def _attach_match_entries(rows: list[dict]) -> list[dict]:
@@ -21,19 +21,7 @@ def _attach_match_entries(rows: list[dict]) -> list[dict]:
     """
     if not rows:
         return rows
-    placeholders = ",".join("?" for _ in rows)
-    entries_map: dict[int, list[dict]] = {}
-    for entry in query_all(
-        f"""
-        select me.match_id, me.placement, me.final_score, me.rank_points, me.penalty_points,
-               u.display_name, u.id as user_id
-        from match_entries me join users u on u.id = me.user_id
-        where me.match_id in ({placeholders})
-        order by me.match_id, me.placement asc, me.final_score desc
-        """,
-        tuple(row["id"] for row in rows),
-    ):
-        entries_map.setdefault(entry["match_id"], []).append(dict(entry))
+    entries_map = fetch_match_entries_map([row["id"] for row in rows])
 
     locale = get_locale() if get_locale() in WEEKDAY_LABELS else "zh"
     for row in rows:
@@ -79,7 +67,7 @@ def register_routes(app) -> None:
             # 显式选择“全部赛季”（season_id 为空串）时保持 season_id=None，展示所有赛季。
             season = current_season()
             season_id = season["id"] if season else None
-        seasons_data = query_all("select * from seasons order by start_date desc, id desc")
+        seasons_data = list_seasons()
         selected_season = (
             query_one("select * from seasons where id = ?", (season_id,)) if season_id else None
         )
@@ -207,10 +195,10 @@ def register_routes(app) -> None:
 
     @app.route("/favicon.ico")
     def favicon():
-        return redirect(url_for("static", filename="web_logo.jpg"))
+        return redirect(url_for("static", filename=THEME_LOGOS[resolve_theme()]))
 
     @app.route("/language/<locale>")
     def set_language(locale: str):
         if locale in SUPPORTED_LOCALES:
             session["locale"] = locale
-        return redirect(request.referrer or url_for("index"))
+        return redirect(safe_next_url(request.referrer))

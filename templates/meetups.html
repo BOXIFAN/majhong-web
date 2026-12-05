@@ -97,7 +97,7 @@
                     <span class="meetup-arrival-chip">{{ t('meetup.arrival.' ~ meetup.my_arrival) if meetup.my_arrival else t('meetup.arrival.unknown') }}</span>
                     <a class="meetup-cta is-quiet" href="{{ url_for('meetup_detail', meetup_id=meetup.id) }}">{{ t('meetup2.cta_view') }}</a>
                     <form method="post" action="{{ url_for('meetup_signup_cancel', meetup_id=meetup.id) }}"
-                          onsubmit="return confirm({{ t('meetup2.cancel_confirm')|tojson }});">
+                          data-confirm="{{ t('meetup2.cancel_confirm') }}">
                       <button class="meetup-cancel" type="submit">{{ t('meetup2.cancel_action') }}</button>
                     </form>
                   {% elif current_user %}

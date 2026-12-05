@@ -1080,10 +1080,3 @@ html[lang="en"] .about-contact .eyebrow {
     width: 100%;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .about-page a,
-  .about-page .button {
-    transition: none !important;
-  }
-}

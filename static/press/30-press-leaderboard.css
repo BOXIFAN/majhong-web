@@ -164,7 +164,9 @@ html[data-theme="press"] .lb-finals-main {
 }
 
 html[data-theme="press"] .lb-finals-sep {
-  color: var(--p-red);
+  /* 墨底上的朱红分隔点只有 3.45:1；分隔点是 aria-hidden 的纯装饰，
+     但既然能顺手达标，就用墨底反白档的次级色。 */
+  color: var(--p-paper-55);
 }
 
 html[data-theme="press"] .lb-finals-cup {
@@ -421,7 +423,9 @@ html[data-theme="press"] .lb-table td.lb-avg {
 }
 
 html[data-theme="press"] .lb-table td.lb-rate {
-  color: var(--p-ink-55);
+  /* 率值是数据，不是标签：表头 12px --p-ink-55，数据用更深的 --p-ink-72，
+     两者靠颜色分开层级（字号都保持 12px，避免窄屏放不下）。 */
+  color: var(--p-ink-72);
   font-family: var(--p-mono);
   font-size: var(--p-fs-xs);
   font-variant-numeric: tabular-nums;
@@ -432,6 +436,13 @@ html[data-theme="press"] .lb-table .lb-th-note {
   font-family: var(--p-mono);
   font-size: var(--p-fs-xs);
   font-weight: 400;
+}
+
+/* 「均顺」列头原本是「均顺 + 平均顺位（1 最好）」两行，第一行比其他单行表头高约 17px，
+   表头基线被撑歪。这条说明在图例下方的 .lb-legend-note 里已经有一份
+   （「均顺 = 平均顺位（1 最好）」），表头内不再重复，表头统一单行。 */
+html[data-theme="press"] .lb-table thead .lb-th-note {
+  display: none;
 }
 
 /* 切线：决赛线 / 烧鸟线 = 朱红虚线 + 等宽小字标签 */
@@ -554,25 +565,36 @@ html[data-theme="press"] .lb-cut-label {
     font-size: var(--p-fs-base);
   }
 
-  /* 第一行：# 玩家 积分 场次 均顺 的固定列宽（等宽数字放得下） */
+  /* 第一行：# 玩家 积分 场次 均顺 的固定列宽（兼顾中文与英文表头及负分宽度） */
+  html[data-theme="press"] .lb-board-tools {
+    height: auto;
+    min-height: 54px;
+  }
+
+  html[data-theme="press"] .lb-page .page-head.row.season-filter-page.lb-head .lb-season-form {
+    width: 100%;
+    margin-left: 0;
+    align-self: stretch;
+  }
+
   html[data-theme="press"] .lb-table .lb-col-rank,
   html[data-theme="press"] .lb-table tbody td.lb-rank {
-    flex: 0 0 34px;
+    flex: 0 0 32px;
   }
 
   html[data-theme="press"] .lb-table .lb-col-points,
   html[data-theme="press"] .lb-table tbody td.lb-points {
-    flex: 0 0 64px;
+    flex: 0 0 68px;
   }
 
   html[data-theme="press"] .lb-table .lb-col-matches,
   html[data-theme="press"] .lb-table tbody td.lb-matches {
-    flex: 0 0 44px;
+    flex: 0 0 54px;
   }
 
   html[data-theme="press"] .lb-table .lb-col-avg,
   html[data-theme="press"] .lb-table tbody td.lb-avg {
-    flex: 0 0 44px;
+    flex: 0 0 52px;
   }
 
   /* 两行表里第一行的视觉末列是「均顺」，末列留白要加在它身上
@@ -585,12 +607,12 @@ html[data-theme="press"] .lb-cut-label {
   /* 第二行：一位 / 四位率，12px 等宽小字 */
   html[data-theme="press"] .lb-table tbody td.lb-rate {
     padding-top: var(--p-sp-1);
-    color: var(--p-ink-55);
+    color: var(--p-ink-72);
     font-size: var(--p-fs-xs);
   }
 
   html[data-theme="press"] .lb-table tbody td.lb-rate-first {
-    margin-left: 34px;
+    margin-left: 32px;
   }
 
   html[data-theme="press"] .lb-table tbody tr.lb-cut-row {
@@ -606,10 +628,22 @@ html[data-theme="press"] .lb-cut-label {
   }
 }
 
-/* 320–380px：再压一档列宽，保证 12 人表不横向溢出、姓名不断成两行 */
+/* 320–380px：再压一档列宽，保证 12 人表不横向溢出、姓名不断成两行。
+   数值列内部留 04px：320 下「场次」与「均顺」两列原本只有 2px 间距，
+   截图上看成「35 2.06」粘连的一串数字。 */
+@media (max-width: 960px) {
+  html[data-theme="press"] .lb-page {
+    --lb-sticky-top: 76px;
+  }
+}
+
 @media (max-width: 380px) {
+  html[data-theme="press"] .lb-table thead th {
+    letter-spacing: 0.02em;
+  }
+
   html[data-theme="press"] .lb-table tbody td {
-    padding: 0 2px;
+    padding: 0 4px;
   }
 
   html[data-theme="press"] .lb-table .lb-col-rank,
@@ -619,19 +653,20 @@ html[data-theme="press"] .lb-cut-label {
 
   html[data-theme="press"] .lb-table .lb-col-points,
   html[data-theme="press"] .lb-table tbody td.lb-points {
-    flex: 0 0 52px;
+    flex: 0 0 60px;
     font-size: var(--p-fs-sm);
   }
 
   html[data-theme="press"] .lb-table .lb-col-matches,
   html[data-theme="press"] .lb-table tbody td.lb-matches {
-    flex: 0 0 34px;
+    flex: 0 0 46px;
     font-size: var(--p-fs-xs);
   }
 
   html[data-theme="press"] .lb-table .lb-col-avg,
   html[data-theme="press"] .lb-table tbody td.lb-avg {
-    flex: 0 0 34px;
+    flex: 0 0 46px;
+    padding-right: var(--p-sp-1);
     font-size: var(--p-fs-xs);
   }
 

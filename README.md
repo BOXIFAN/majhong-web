@@ -106,43 +106,47 @@ Web 端现在有两套主题，可随时切换：
 
 ### 主题开关
 
-- 侧栏与移动抽屉里的「薄荷 / 印刷」（纯链接，无 JS）：`/theme/press` 写 cookie `brml_theme`（一年、HttpOnly、SameSite=Lax）后跳回当前页，`/theme/default` 切回。
-- 一次性预览：任意 URL 加 `?theme=press` 或 `?theme=default`，不写 cookie，方便截图与分享。
+- 个人设置页（`/account/settings#appearance`）与本人档案页（`/players/<id>`）右上角的「薄荷 / 印刷」（纯链接，无 JS）：`/theme/press` 写 cookie `brml_theme`（一年、HttpOnly、SameSite=Lax）后跳回当前页，`/theme/default` 切回。
+- 一次性预览：任意 URL 加 `?theme=press` 或 `?theme=default`，不写 cookie，方便截图与分享。预览参数会被带过站内 302（`/dashboard`、`/admin/finance` 这类会重定向的路由，重定向后仍然保持预览主题）。
 - 未知主题名回退默认主题；`next` 只接受站内相对路径，避免开放重定向。
+- 双主题各自配有定制雀鸟 SVG 标志与 Favicon（薄荷用 `static/brml-logo-mint.svg`，印刷用 `static/brml-logo.svg`）。
 - PWA（`/app`）不参与主题切换，仍是它自己的浅色 / 深色开关。
 
 ### 实现
 
 | 位置 | 内容 |
 | --- | --- |
-| `brml/theme.py` | 主题解析（查询参数 → cookie → 默认）、样式分片清单、切换链接、`safe_next_url` |
+| `brml/theme.py` | 主题解析（查询参数 → cookie → 默认）、样式分片与主题标志清单、切换链接、`safe_next_url` |
 | `brml/routes/theme.py` | `GET /theme/<name>`：写 cookie 并跳回 |
-| `app.py` | context processor 注入 `theme` / `theme_stylesheets` / `theme_color` / `theme_switch_url` |
-| `templates/base.html` | `<html data-theme="...">`、主题色 meta、按顺序加载 `static/press/*.css`、侧栏与抽屉里的切换控件 |
+| `app.py` | context processor 注入 `theme` / `theme_stylesheets` / `theme_color` / `theme_logo` / `theme_switch_url`；`after_request` 把 `?theme=` 补回站内 302 的 `Location`（`/theme/<name>` 自身除外） |
+| `templates/base.html` | `<html data-theme="...">`、主题色 meta、按主题加载 SVG 标志与 `static/press/*.css` |
+| `templates/settings.html` / `brml/preferences.py` | 玩家个人设置页（个人签名、称号展示控制、外观主题切换、账号改密、个人历史战绩 CSV 导出） |
 | `static/press/00-press-tokens.css` | `--p-*` 设计 token，并把现站 `--r-*` 颜色 / 圆角 / 阴影 token 在 press 下重映射 |
-| `static/press/10-press-shell.css` | 报头、导航、页脚、抽屉、通用组件（按钮 / 表单 / 表格 / 提示 / 空态） |
+| `static/press/10-press-shell.css` | 报头、导航、页脚、抽屉、通用组件（按钮 / 表单 / 表格 / 提示 / 空态）；英文态导航收紧 |
 | `static/press/20…70-*.css` | 首页、排行榜、比赛、账号、社区、后台 |
-| `tests/test_theme.py` | 11 项：默认主题零加载、预览不写 cookie、切换写 cookie 并跳回、未知回退、外链拒绝、双端控件、PWA 不受影响 |
+| `tests/test_theme.py` / `tests/test_settings.py` | 主题切换、标志切换、个人签名、称号可见性、改密校验与个人 CSV 导出全覆盖 |
 
 约束：所有选择器以 `html[data-theme="press"]` 开头，靠层叠顺序覆盖，默认主题零影响；不改 HTML 结构、不加 JS；`!important` 只用于覆盖模板内联头像底色（7 处，逐处注释原因）。
 
 ### 验证
 
-- 1440 / 1280 / 390 / 320 四档截图核验：超管 13 个导航项在 1440 / 1280 单行不截断；390 抽屉、320 长表与表单无横向溢出；全部页面无控制台错误与加载失败图片。
+- 1440 / 1280 / 390 / 320 四档截图核验：超管 13 个导航项在 1440 / 1280 单行不截断（**中文态与英文态都成立**，英文态靠 `html[lang="en"]` 下的导航字号 / 内边距紧一档）；390 抽屉、320 长表与表单无横向溢出；全部页面无控制台错误与加载失败图片。
 - 默认主题与改动前逐像素比对：差异只有新增的主题开关本身（以及首页数字滚动动画的时序差）。
 - 数据态页面（活动详情、留言帖子、公告详情、有流水的财务页、留言板管理）已在验证库补数据后复截 1440 / 390。
 - 未覆盖：hover / focus 的逐元素截图取证；真实赛季数据下的极端长文本。
 
+**2026-12-05 可读性复核**（逐元素审计 16 个页面 × 桌面 / 移动两个视口）：
+
+- 文字对比度低于 WCAG 正文阈值（4.5:1）的节点：桌面 2203 个文字节点中从 100 个降到 0 个，移动 1777 个中从 96 个降到 0 个；最小字号从 9px 提到 12px。
+- 归档状态「已结束」原本是墨底墨字（1.00:1）不可见，现为纸底墨字 + 朱红描边。
+- 赛季规则目录在 390 下原为横排、8 项只露 4 项且被硬切，现为纵向列表（≤560px）且补上了默认主题漏过来的薄荷绿悬停 / 当前项底色。
+- 圆角大于 3px 的元素只剩财务饼图中心孔（图表本身）。
+- 最近对局列表行高从约 102px 压到约 78px，1440 首屏从 6 场增加到 8 场。
+- 复核用的审计脚本与前后对比图在 `../.oil-ui/press-review/`（`REPORT.md` 是完整评审与修复记录）。
+
 ### 状态
 
-分支 `feat/press-theme`，未合并 `main`、未推远端。设计样张与探索记录（方向筛选、设计系统、数据口径）见工作区 [`../.oil-ui/theme-explore/README.md`](../.oil-ui/theme-explore/README.md)；样张仍在 `.oil-ui/theme-explore/explore/02-press-theme/`，作为设计参考保留。
-
-```bash
-# 在工作区根目录（majhong-web 的上一级）执行
-python3 -m http.server 8090 --bind 127.0.0.1 --directory .oil-ui/theme-explore/explore
-```
-
-打开 <http://127.0.0.1:8090/02-press-theme/home.html>；总览为同一路径下的 `index.html`。
+已随 `v1.9.0` 合并至 `main` 发布。设计样张与探索记录留存在本地工作区参考目录，不影响线上运行。
 
 ## 本地运行
 

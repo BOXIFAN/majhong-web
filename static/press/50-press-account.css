@@ -609,7 +609,9 @@ html[data-theme="press"] .auth-visual::after {
 
 html[data-theme="press"] .auth-visual-eyebrow {
   margin: 0;
-  color: var(--p-red);
+  /* 朱红在墨底上只有 3.45:1（12px 正文需要 4.5:1）。眉标文字改纸白，
+     朱红只保留给左侧短线与「中 / EN」这类色块装饰。 */
+  color: var(--p-paper);
   font-family: var(--p-mono);
   font-size: var(--p-fs-xs);
   font-weight: 400;
@@ -668,16 +670,16 @@ html[data-theme="press"] .auth-benefits li span {
 
 html[data-theme="press"] .auth-visual-foot {
   border-top: 1px solid var(--p-paper);
-  color: var(--p-paper);
+  /* 整块 0.72 透明度会把纸白字压到 4.29:1；改用 token 里已定义的
+     paper-72（同样的视觉权重，但对比度 8.5:1），不再叠 opacity。 */
+  color: var(--p-paper-72);
   font-family: var(--p-mono);
   font-size: var(--p-fs-xs);
   letter-spacing: 0.04em;
-  opacity: 0.72;
 }
 
 html[data-theme="press"] .auth-visual-foot strong {
   color: var(--p-paper);
-  opacity: 1;
 }
 
 /* 右侧表单卡：A 的 .auth-card 已给纸底墨框，这里只补版式节奏 */
@@ -951,4 +953,172 @@ html[data-theme="press"] .avatar-crop-zoom {
     width: 46px;
     height: 46px;
   }
+}
+
+html[data-theme="press"] .player-range-control::after {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   玩家签名与设置页（Press 活版印刷风覆盖）
+   -------------------------------------------------------------------------- */
+
+html[data-theme="press"] .player-bio {
+  color: var(--p-ink-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-sm);
+  border-left: 2px solid var(--p-red);
+  padding-left: var(--p-sp-3);
+}
+
+html[data-theme="press"] .settings-nav {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .settings-nav a {
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  font-family: var(--p-sans);
+}
+
+html[data-theme="press"] .settings-nav a:hover {
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+html[data-theme="press"] .settings-nav a:hover .settings-nav-idx {
+  color: var(--p-red-ink);
+}
+
+html[data-theme="press"] .settings-nav-idx {
+  font-family: var(--p-mono);
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .settings-section-no {
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  font-family: var(--p-mono);
+}
+
+html[data-theme="press"] .settings-card-head h2 {
+  font-family: var(--p-song);
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .settings-title-preview,
+html[data-theme="press"] .settings-account-summary {
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .settings-radio-card {
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper);
+}
+
+html[data-theme="press"] .settings-radio-card:has(input:checked) {
+  border-color: var(--p-ink);
+  background: var(--p-paper-2);
+  box-shadow: inset 3px 0 0 var(--p-red);
+}
+
+html[data-theme="press"] .settings-radio-card input[type="radio"] {
+  accent-color: var(--p-red);
+}
+
+html[data-theme="press"] .settings-divider {
+  border-top-color: var(--p-rule);
+}
+
+html[data-theme="press"] .settings-account-meta dd.is-mono,
+html[data-theme="press"] .settings-char-count {
+  font-family: var(--p-mono);
+}
+
+html[data-theme="press"] .settings-theme-grid.theme-switch {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+}
+
+html[data-theme="press"] .theme-switch a.settings-theme-card {
+  display: grid;
+  justify-content: stretch;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper);
+  color: var(--p-ink);
+  text-align: left;
+}
+
+html[data-theme="press"] .theme-switch a.settings-theme-card:hover {
+  border-color: var(--p-ink);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .theme-switch a.settings-theme-card.active {
+  border-color: var(--p-ink);
+  background: var(--p-paper-2);
+  box-shadow: inset 3px 0 0 var(--p-red);
+}
+
+html[data-theme="press"] .settings-theme-meta strong {
+  font-family: var(--p-song);
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .settings-theme-meta small {
+  color: var(--p-ink-72);
+}
+
+html[data-theme="press"] .settings-theme-badge {
+  border-radius: var(--p-radius);
+  background: var(--p-red);
+  color: var(--p-red-ink);
+  font-family: var(--p-mono);
+}
+
+html[data-theme="press"] .player-theme-switch {
+  display: inline-flex;
+  gap: 0;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  overflow: hidden;
+}
+
+html[data-theme="press"] .player-theme-switch a {
+  padding: 7px 12px;
+  color: var(--p-ink-72);
+  background: transparent;
+  font-size: var(--p-fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+html[data-theme="press"] .player-theme-switch a + a {
+  border-left: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .player-theme-switch a:hover,
+html[data-theme="press"] .player-theme-switch a:focus-visible {
+  color: var(--p-ink);
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .player-theme-switch a.active {
+  background: var(--p-red);
+  color: var(--p-red-ink);
 }

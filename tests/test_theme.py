@@ -51,7 +51,7 @@ class ThemeSwitchTests(unittest.TestCase):
         self.assertIn('name="theme-color" content="#f4f6f2"', html)
         for sheet in PRESS_SHEETS:
             self.assertNotIn(sheet, html)
-        self.assertIn('href="/theme/press?next=%2F"', html)
+        self.assertNotIn('class="theme-switch"', html)
 
     def test_query_parameter_previews_press_without_touching_cookie(self) -> None:
         response = self.client.get("/?theme=press")
@@ -97,9 +97,11 @@ class ThemeSwitchTests(unittest.TestCase):
         self.assertIn("brml_theme=default", response.headers["Set-Cookie"])
 
     def test_switch_link_drops_one_off_theme_parameter_from_next(self) -> None:
-        html = self.client.get("/leaderboard?theme=press&season=3").get_data(as_text=True)
+        with self.client.session_transaction() as sess:
+            sess["user_id"] = 1
+        html = self.client.get("/players/1?theme=press&season=all").get_data(as_text=True)
         self.assertIn('data-theme="press"', html)
-        self.assertIn('href="/theme/default?next=%2Fleaderboard%3Fseason%3D3"', html)
+        self.assertIn('href="/theme/default?next=%2Fplayers%2F1%3Fseason%3Dall"', html)
 
     def test_switch_route_refuses_external_redirect_targets(self) -> None:
         for target in ("https://example.com/evil", "//example.com/evil", "/\\example.com"):
@@ -107,14 +109,23 @@ class ThemeSwitchTests(unittest.TestCase):
                 response = self.client.get("/theme/press", query_string={"next": target})
                 self.assertEqual(response.headers["Location"], "/")
 
-    def test_switch_control_is_present_in_sidebar_and_mobile_drawer(self) -> None:
-        html = self.client.get("/").get_data(as_text=True)
-        self.assertEqual(html.count('class="theme-switch"'), 2)
-        self.assertIn("切换主题", html)
+    def test_switch_control_is_in_personal_pages_not_global_nav(self) -> None:
+        home_html = self.client.get("/").get_data(as_text=True)
+        self.assertNotIn('class="theme-switch"', home_html)
+
+        with self.client.session_transaction() as sess:
+            sess["user_id"] = 1
+        profile_html = self.client.get("/players/1").get_data(as_text=True)
+        settings_html = self.client.get("/account/settings").get_data(as_text=True)
+        self.assertIn("player-theme-switch", profile_html)
+        self.assertIn("settings-theme-grid", settings_html)
+        self.assertIn("切换主题", settings_html)
 
     def test_theme_switch_is_localized(self) -> None:
+        with self.client.session_transaction() as sess:
+            sess["user_id"] = 1
         self.client.get("/language/en")
-        html = self.client.get("/").get_data(as_text=True)
+        html = self.client.get("/account/settings").get_data(as_text=True)
         self.assertIn("Switch theme", html)
         self.assertIn(">Press<", html)
 
@@ -142,3 +153,12 @@ class ThemeSwitchTests(unittest.TestCase):
         # 默认主题的配色不能被改动。
         self.assertEqual(default["categories"][0]["color"], "#0f766e")
         self.assertIn("#0f766e", default["gradient"])
+
+    def test_brand_logo_follows_the_theme(self) -> None:
+        """品牌标志 SVG 按主题切换：薄荷主题用圆角松石绿，press 主题用直角墨黑朱红。"""
+        default_html = self.client.get("/").get_data(as_text=True)
+        press_html = self.client.get("/?theme=press").get_data(as_text=True)
+        self.assertIn("/static/brml-logo-mint.svg", default_html)
+        self.assertNotIn("/static/brml-logo.svg", default_html)
+        self.assertIn("/static/brml-logo.svg", press_html)
+        self.assertNotIn("/static/brml-logo-mint.svg", press_html)

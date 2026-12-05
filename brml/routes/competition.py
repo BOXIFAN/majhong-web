@@ -24,10 +24,12 @@ from brml.i18n import get_locale, translate
 from brml.match_service import (
     create_match_from_form,
     current_season,
+    list_seasons,
     match_type_label,
     parse_match_result_form,
     update_match_from_result,
 )
+from brml.preferences import get_title_visibility_map, get_user_preferences
 from brml.rules import normalize_rules
 from brml.timeutils import current_match_time, weekday_label
 from brml.titles import get_season_title_map, get_user_title
@@ -231,12 +233,18 @@ def register_routes(app) -> None:
 
     @app.route("/leaderboard")
     def leaderboard():
-        seasons_data = query_all("select * from seasons order by start_date desc, id desc")
+        seasons_data = list_seasons()
         season_id = request.args.get("season_id", type=int)
         season = query_one("select * from seasons where id = ?", (season_id,)) if season_id else current_season()
         rows = get_leaderboard(season["id"]) if season else []
-        # 称号跟着赛季走：切换赛季筛选时，显示的就是那个赛季的称号。
-        titles = get_season_title_map(season["id"]) if season else {}
+        # 称号跟着赛季走：切换赛季筛选时，显示的就是那个赛季的称号，同时尊重玩家展示偏好。
+        raw_titles = get_season_title_map(season["id"]) if season else {}
+        visibility_map = get_title_visibility_map(list(raw_titles.keys()))
+        titles = {
+            uid: entry
+            for uid, entry in raw_titles.items()
+            if visibility_map.get(uid, "all") == "all"
+        }
         finals_status = build_finals_status(season, rows, g.user) if season else None
         # 图例与切线的语义来源：与 build_finals_status 保持一致（前 4 = 决赛席位，
         # 末 4 = 烧鸟区）。行数不足 4 时整行色带没有意义，直接停用。
@@ -267,7 +275,7 @@ def register_routes(app) -> None:
         if not user:
             return render_template("404.html", not_found_kind="player"), 404
         current = current_season()
-        seasons = query_all("select * from seasons order by start_date desc, id desc")
+        seasons = list_seasons()
         raw_range = (request.args.get("season") or "").strip().lower()
         if raw_range == "all":
             view_season = None
@@ -288,37 +296,6 @@ def register_routes(app) -> None:
 
         per_page = 5
         page = max(request.args.get("page", 1, type=int), 1)
-        history_total = query_one(
-            f"""
-            select count(*) as c
-            from match_entries me join matches m on m.id = me.match_id
-            where me.user_id = ? {season_clause}
-            """,
-            scope_params,
-        )["c"]
-        history_pages = max((history_total + per_page - 1) // per_page, 1)
-        if page > history_pages:
-            return redirect(
-                url_for("player_profile", user_id=user_id, page=history_pages, season=range_key)
-            )
-        history = query_all(
-            f"""
-            select m.id as match_id, m.played_at, me.final_score, me.placement, me.rank_points
-            from match_entries me join matches m on m.id = me.match_id
-            where me.user_id = ? {season_clause}
-            order by m.played_at desc, m.id desc limit ? offset ?
-            """,
-            scope_params + (per_page, (page - 1) * per_page),
-        )
-        trend_history = query_all(
-            f"""
-            select m.id as match_id, m.played_at, me.final_score, me.placement, me.rank_points
-            from match_entries me join matches m on m.id = me.match_id
-            where me.user_id = ? {season_clause}
-            order by m.played_at desc, m.id desc limit 10
-            """,
-            scope_params,
-        )
         scope_entries = query_all(
             f"""
             select me.final_score, me.placement, me.rank_points, me.seat,
@@ -329,6 +306,15 @@ def register_routes(app) -> None:
             """,
             scope_params,
         )
+        history_total = len(scope_entries)
+        history_pages = max((history_total + per_page - 1) // per_page, 1)
+        if page > history_pages:
+            return redirect(
+                url_for("player_profile", user_id=user_id, page=history_pages, season=range_key)
+            )
+        newest_first = list(reversed(scope_entries))
+        history = newest_first[(page - 1) * per_page : page * per_page]
+        trend_history = newest_first[:10]
         player_stats = build_player_summary(scope_entries)
         trend = build_placement_trend(trend_history)
         radar = build_player_radar(scope_entries)
@@ -342,9 +328,14 @@ def register_routes(app) -> None:
             {"value": str(row["id"]), "label": row["name"]} for row in seasons
         ]
         season_options.append({"value": "all", "label": translate("player.range_all")})
-        # 称号同样按所选赛季读取；「全部赛季」聚合视图下展示当前启用赛季的称号。
+        # 称号同样按所选赛季读取；「全部赛季」聚合视图下展示当前启用赛季的称号，尊重隐藏设置。
+        user_prefs = get_user_preferences(user)
         title_season = view_season or current
-        player_title = get_user_title(title_season["id"], user_id) if title_season else None
+        player_title = (
+            get_user_title(title_season["id"], user_id)
+            if title_season and user_prefs["title_visibility"] != "hidden"
+            else None
+        )
         pagination = {
             "page": page,
             "pages": history_pages,
@@ -377,6 +368,7 @@ def register_routes(app) -> None:
             radar_median=radar_median,
             seat_stats=seat_stats,
             player_title=player_title,
+            player_bio=user_prefs["bio"],
             season_options=season_options,
             range_key=range_key,
             pagination=pagination,

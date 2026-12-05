@@ -1,15 +1,10 @@
 {% extends "base.html" %}
+{% from "_avatar.html" import render_avatar with context %}
 {% block title %}{{ t('honours.title') }} · Brisbane Riichi{% endblock %}
 {% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/55-honours.css') }}">{% endblock %}
 {% block content %}
 {%- macro avatar(player) -%}
-  {%- set av = avatar_meta(player) if player else none -%}
-  <span class="honours-avatar"{% if av and av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
-    {%- if av and av.kind == 'upload' -%}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">
-    {%- elif av and av.kind == 'preset' -%}{{ av.emoji }}
-    {%- elif av -%}{{ av.letter }}
-    {%- else -%}?{%- endif -%}
-  </span>
+  {{ render_avatar(player, cls='honours-avatar') }}
 {%- endmacro -%}
 {%- macro player_link(player, subtitle='') -%}
   {%- if player -%}

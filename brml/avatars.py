@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from brml.config import DATABASE
+from flask import flash
+
+from brml.db import database_path, execute
+from brml.i18n import translate
 
 
 AVATARS: list[tuple[str, str, str]] = [
@@ -26,8 +29,8 @@ _BY_KEY = {key: (key, emoji, bg) for key, emoji, bg in AVATARS}
 
 
 def avatar_dir() -> Path:
-    """头像文件存放目录：与数据库同级（Render 上位于持久化磁盘 /var/data）。"""
-    directory = DATABASE.parent / "avatars"
+    """头像文件存放目录：与当前数据库同级（Render 上位于 /var/data，测试环境隔离在临时目录）。"""
+    directory = database_path().parent / "avatars"
     directory.mkdir(parents=True, exist_ok=True)
     return directory
 
@@ -64,13 +67,36 @@ def save_uploaded_avatar(user_id: int, uploaded) -> str:
             image.save(out, "JPEG", quality=quality, optimize=True, progressive=True)
     except Exception:
         return "invalid"
-    from brml.db import execute
-
     execute(
         "update users set avatar = 'upload', avatar_upload = ? where id = ?",
         (f"{user_id}.jpg", user_id),
     )
     return "ok"
+
+
+def update_preset_avatar(user_id: int, raw_avatar: str) -> bool:
+    """更新用户预设头像并写入对应 flash 提示；供 Web 与移动端共用。"""
+    avatar = (raw_avatar or "").strip()
+    if avatar and not is_valid_avatar_key(avatar):
+        flash(translate("flash.avatar_invalid"), "error")
+        return False
+    execute(
+        "update users set avatar = ?, avatar_upload = null where id = ?",
+        (avatar or None, user_id),
+    )
+    flash(translate("flash.avatar_updated"), "success")
+    return True
+
+
+def flash_avatar_upload_result(result: str) -> None:
+    """按 ``save_uploaded_avatar`` 的返回值写入统一 flash 提示。"""
+    messages = {
+        "missing": ("flash.avatar_missing", "error"),
+        "type_invalid": ("flash.avatar_type_invalid", "error"),
+        "invalid": ("flash.avatar_invalid", "error"),
+    }
+    key, category = messages.get(result, ("flash.avatar_updated", "success"))
+    flash(translate(key), category)
 
 
 def avatar_meta(item: dict | None) -> dict | None:

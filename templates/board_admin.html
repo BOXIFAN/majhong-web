@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_avatar.html" import render_avatar with context %}
 {% block title %}{{ t('board.admin_title') }} · Brisbane Riichi{% endblock %}
 {% block content %}
 <section class="page-head row board-page-head">
@@ -18,19 +19,10 @@
 {% if posts %}
   <div class="board-admin-list">
     {% for post in posts %}
-      {% set av = avatar_meta(post) %}
       <article class="panel board-admin-card">
         <header class="board-card-head">
           <a class="board-author" href="{{ url_for('player_profile', user_id=post.user_id) }}">
-            <span class="board-avatar"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
-              {%- if av.kind == 'upload' -%}
-                <img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">
-              {%- elif av.kind == 'preset' -%}
-                {{ av.emoji }}
-              {%- else -%}
-                {{ av.letter }}
-              {%- endif -%}
-            </span>
+            {{ render_avatar(post, cls='board-avatar') }}
             <span class="board-author-meta">
               <strong>{{ post.display_name }}</strong>
               <small title="{{ post.created_label }}">{{ post.created_short }} · {{ t('board.expires_at', date=post.expires_label) }} · {{ t('board.likes_label', count=post.like_count) }} · {{ t('board.comment_count', count=post.comment_count) }}</small>
@@ -39,7 +31,7 @@
           <div class="board-card-tools">
             <a class="board-tool" href="{{ url_for('board_post_detail', post_id=post.id) }}">{{ t('board.view') }}</a>
             <form method="post" action="{{ url_for('board_post_delete', post_id=post.id) }}"
-                  onsubmit="return confirm({{ t('board.admin_delete_confirm')|tojson }});">
+                  data-confirm="{{ t('board.admin_delete_confirm') }}">
               <button class="board-tool is-danger" type="submit">{{ t('board.delete') }}</button>
             </form>
           </div>
@@ -58,7 +50,7 @@
                       <strong>{{ comment.display_name }}</strong>{{ comment.content }}
                     </span>
                     <form method="post" action="{{ url_for('board_comment_delete', comment_id=comment.id) }}"
-                          onsubmit="return confirm({{ t('board.comment_delete_confirm')|tojson }});">
+                          data-confirm="{{ t('board.comment_delete_confirm') }}">
                       <button class="board-comment-delete" type="submit" aria-label="{{ t('board.comment_delete') }}">×</button>
                     </form>
                   </li>

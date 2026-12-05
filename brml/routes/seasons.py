@@ -14,8 +14,9 @@ from flask import flash, g, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash
 
 from brml.auth import role_required
-from brml.db import execute, get_db, query_all, query_one
+from brml.db import query_all, query_one, transaction
 from brml.i18n import TRANSLATIONS, translate
+from brml.match_service import current_season, invalidate_current_season_cache, list_seasons
 from brml.rules import DEFAULT_RULES, FIELD_LABELS, RULE_LABELS, normalize_rules, parse_rules_form
 from brml.timeutils import now
 
@@ -168,8 +169,8 @@ def register_routes(app) -> None:
 
     @app.route("/seasons")
     def seasons():
-        seasons_data = query_all("select * from seasons order by start_date desc, id desc")
-        active_season_row = query_one("select * from seasons where status = 'active' order by id desc limit 1")
+        seasons_data = list_seasons()
+        active_season_row = current_season()
         if not active_season_row and seasons_data:
             active_season_row = seasons_data[0]
         active_season = _season_card(active_season_row) if active_season_row else None
@@ -202,22 +203,24 @@ def register_routes(app) -> None:
             if not name:
                 flash(translate("flash.season_name_required"), "error")
             else:
-                if status == "active":
-                    execute("update seasons set status = 'archived' where status = 'active'")
-                execute(
-                    """
-                    insert into seasons (name, status, start_date, rules_json, version, created_at, updated_at)
-                    values (?, ?, ?, ?, 1, ?, ?)
-                    """,
-                    (
-                        name,
-                        status,
-                        request.form["start_date"],
-                        json.dumps(parsed_rules, ensure_ascii=False),
-                        now(),
-                        now(),
-                    ),
-                )
+                with transaction() as db:
+                    if status == "active":
+                        db.execute("update seasons set status = 'archived' where status = 'active'")
+                    db.execute(
+                        """
+                        insert into seasons (name, status, start_date, rules_json, version, created_at, updated_at)
+                        values (?, ?, ?, ?, 1, ?, ?)
+                        """,
+                        (
+                            name,
+                            status,
+                            request.form["start_date"],
+                            json.dumps(parsed_rules, ensure_ascii=False),
+                            now(),
+                            now(),
+                        ),
+                    )
+                invalidate_current_season_cache()
                 flash(translate("flash.season_created"), "success")
                 return redirect(url_for("seasons"))
         return render_template("season_form.html", season=None, rules=rules)
@@ -247,27 +250,31 @@ def register_routes(app) -> None:
         rules = normalize_rules(json.loads(season["rules_json"]))
         if request.method == "POST":
             parsed_rules = parse_rules_form(request.form)
-            if request.form["status"] == "active":
-                execute("update seasons set status = 'archived' where status = 'active' and id != ?", (season_id,))
-            execute(
-                """
-                update seasons
-                set name = ?, status = ?, start_date = ?, rules_json = ?, version = version + 1, updated_at = ?
-                where id = ?
-                """,
-                (
-                    request.form["name"].strip(),
-                    request.form["status"],
-                    request.form["start_date"],
-                    json.dumps(parsed_rules, ensure_ascii=False),
-                    now(),
-                    season_id,
-                ),
-            )
-            execute(
-                "insert into rule_versions (season_id, rules_json, changed_by, changed_at) values (?, ?, ?, ?)",
-                (season_id, json.dumps(parsed_rules, ensure_ascii=False), g.user["id"], now()),
-            )
+            rules_json = json.dumps(parsed_rules, ensure_ascii=False)
+            timestamp = now()
+            with transaction() as db:
+                if request.form["status"] == "active":
+                    db.execute("update seasons set status = 'archived' where status = 'active' and id != ?", (season_id,))
+                db.execute(
+                    """
+                    update seasons
+                    set name = ?, status = ?, start_date = ?, rules_json = ?, version = version + 1, updated_at = ?
+                    where id = ?
+                    """,
+                    (
+                        request.form["name"].strip(),
+                        request.form["status"],
+                        request.form["start_date"],
+                        rules_json,
+                        timestamp,
+                        season_id,
+                    ),
+                )
+                db.execute(
+                    "insert into rule_versions (season_id, rules_json, changed_by, changed_at) values (?, ?, ?, ?)",
+                    (season_id, rules_json, g.user["id"], timestamp),
+                )
+            invalidate_current_season_cache()
             flash(translate("flash.season_updated"), "success")
             return redirect(url_for("season_detail", season_id=season_id))
         return render_template("season_form.html", season=season, rules=rules)
@@ -285,8 +292,7 @@ def register_routes(app) -> None:
             flash(translate("flash.season_password_invalid"), "error")
             return redirect(url_for("season_detail", season_id=season_id))
 
-        db = get_db()
-        try:
+        with transaction() as db:
             db.execute(
                 "delete from match_entries where match_id in (select id from matches where season_id = ?)",
                 (season_id,),
@@ -295,11 +301,9 @@ def register_routes(app) -> None:
             db.execute("delete from matches where season_id = ?", (season_id,))
             db.execute("delete from rule_versions where season_id = ?", (season_id,))
             db.execute("delete from season_honours where season_id = ?", (season_id,))
+            db.execute("delete from season_titles where season_id = ?", (season_id,))
             db.execute("delete from seasons where id = ?", (season_id,))
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
+        invalidate_current_season_cache()
 
         flash(translate("flash.season_deleted", name=season["name"]), "success")
         return redirect(url_for("seasons"))

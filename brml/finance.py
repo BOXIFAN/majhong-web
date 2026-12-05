@@ -95,8 +95,9 @@ def _pie_gradient(rows: list, colors: dict[str, str], fallback: str = "#94a3b8")
     acc = 0.0
     for row in rows:
         color = colors.get(row["category"], fallback)
+        start = acc
         acc += float(row["amount"]) / total * 100.0
-        stops.append(f"{color} {acc - float(row['amount']) / total * 100.0:.3f}% {acc:.3f}%")
+        stops.append(f"{color} {start:.3f}% {acc:.3f}%")
     return "conic-gradient(" + ", ".join(stops) + ")", acc
 
 
@@ -126,7 +127,7 @@ def breakdown(kind: str, theme: str = "default") -> dict:
                 "records": row["records"],
                 "color": colors.get(row["category"], fallback),
                 "pct": pct,
-                "pct_label": f"{pct:.1f}%".rstrip("0").rstrip(".") + "%" if pct is not None else "0%",
+                "pct_label": f"{pct:.1f}".rstrip("0").rstrip(".") + "%" if pct is not None else "0%",
             }
         )
     return {"total": total, "gradient": gradient, "categories": categories}

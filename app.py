@@ -9,6 +9,7 @@ from pathlib import Path
 
 import click
 from flask import Flask, flash, g, redirect, render_template, request, session, url_for
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from brml.config import (
     BOARD_MAX_REQUEST_BYTES,
@@ -18,23 +19,9 @@ from brml.config import (
     SITE_VERSION,
 )
 from brml.avatars import AVATARS, avatar_meta
-from brml.db import close_db, ensure_database_initialized, get_db, init_db, query_one
+from brml.db import close_db, get_db, init_db, query_one
 from brml.i18n import ROLE_LABELS, get_locale, translate
-from brml.migrations import (
-    ensure_admin_password,
-    ensure_announcements_table,
-    ensure_board_tables,
-    ensure_match_seat_column,
-    ensure_match_type_values,
-    ensure_meetups_tables,
-    ensure_season_honours_table,
-    ensure_season_titles_table,
-    ensure_title_catalog,
-    ensure_transactions_table,
-    ensure_user_avatar_upload_column,
-    ensure_user_avatar_column,
-    ensure_user_soft_delete_columns,
-)
+from brml.migrations import ensure_board_tables, ensure_schema
 from brml.board_service import (
     board_storage_mb,
     cleanup_expired_posts,
@@ -54,6 +41,8 @@ from brml.routes.honours import register_routes as register_honours_routes
 from brml.routes.theme import register_routes as register_theme_routes
 from brml.theme import (
     THEME_COLORS,
+    THEME_LOGOS,
+    THEME_QUERY_KEY,
     THEME_STYLESHEETS,
     resolve_theme,
     theme_switch_url,
@@ -94,21 +83,9 @@ def create_app() -> Flask:
 
     @app.before_request
     def load_user() -> None:
-        # 这些 ensure_* 操作必须保持幂等，用来兼容没有独立迁移工具的旧数据库。
-        ensure_database_initialized()
-        ensure_user_soft_delete_columns()
-        ensure_user_avatar_column()
-        ensure_user_avatar_upload_column()
-        ensure_announcements_table()
-        ensure_meetups_tables()
-        ensure_board_tables()
-        ensure_admin_password()
-        ensure_match_type_values()
-        ensure_match_seat_column()
-        ensure_transactions_table()
-        ensure_season_honours_table()
-        ensure_season_titles_table()
-        ensure_title_catalog()
+        if request.endpoint == "static":
+            return
+        ensure_schema()
         user_id = session.get("user_id")
         g.user = query_one("select * from users where id = ? and is_deleted = 0", (user_id,)) if user_id else None
         if user_id and g.user is None:
@@ -138,8 +115,37 @@ def create_app() -> Flask:
             "theme": theme,
             "theme_stylesheets": THEME_STYLESHEETS[theme],
             "theme_color": THEME_COLORS[theme],
+            "theme_logo": THEME_LOGOS[theme],
             "theme_switch_url": theme_switch_url,
         }
+
+    @app.after_request
+    def keep_theme_preview(response):
+        """一次性主题预览（`?theme=`）在站内重定向后继续生效。
+
+        `/dashboard`、`/admin/finance` 这类路由会 302 到别的地址，查询参数随之丢失，
+        预览就会退回默认主题。这里把 `theme` 补回 Location；`/theme/<name>` 自身
+        写 cookie 的跳转不处理，避免用旧的查询参数盖掉刚写入的 cookie。
+        """
+        theme = request.args.get(THEME_QUERY_KEY)
+        if not theme or request.path.startswith("/theme/"):
+            return response
+        if response.status_code not in (301, 302, 303, 307, 308):
+            return response
+        location = response.headers.get("Location")
+        if not location:
+            return response
+        parts = urlsplit(location)
+        if parts.scheme or parts.netloc or not parts.path.startswith("/") or parts.path.startswith("//"):
+            return response
+        query = parse_qsl(parts.query, keep_blank_values=True)
+        if any(key == THEME_QUERY_KEY for key, _ in query):
+            return response
+        query.append((THEME_QUERY_KEY, theme))
+        response.headers["Location"] = urlunsplit(
+            (parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment)
+        )
+        return response
 
     # 404 品牌化：Flask 默认英文页没有导航、没有语言切换（报告 P1-10 / 可用性 11）。
     @app.errorhandler(404)

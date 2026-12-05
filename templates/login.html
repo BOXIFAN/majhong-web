@@ -6,7 +6,7 @@
 <div class="auth-page">
   <aside class="auth-visual">
     <div class="auth-visual-top">
-      <span class="auth-brand-mark"><img src="{{ url_for('static', filename='web_logo.jpg') }}" alt=""></span>
+      <span class="auth-brand-mark"><img src="{{ url_for('static', filename=theme_logo) }}" alt=""></span>
       <span class="auth-brand-name">
         <strong>Brisbane Riichi</strong>
         <small>{{ t('footer.brand_line') }}</small>
@@ -46,7 +46,7 @@
   <section class="auth-form-col">
     <div class="auth-mobile-brand">
       <a href="{{ url_for('index') }}">
-        <img src="{{ url_for('static', filename='web_logo.jpg') }}" alt="">
+        <img src="{{ url_for('static', filename=theme_logo) }}" alt="">
         <span>
           <strong>Brisbane Riichi</strong>
           <small>{{ t('footer.brand_line') }}</small>
@@ -131,63 +131,11 @@
 </div>
 
 <script>
-  (function () {
-    var form = document.getElementById('auth-login-form');
-    if (!form) { return; }
-    var copy = {
-      emailRequired: {{ t('auth2.err_email_required')|tojson }},
-      emailInvalid: {{ t('auth2.err_email_invalid')|tojson }},
-      passwordRequired: {{ t('auth2.err_password_required')|tojson }}
-    };
-    var emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-
-    function fieldOf(input) { return input.closest('.auth-field'); }
-    function errorNode(input) {
-      var field = fieldOf(input);
-      if (!field) { return null; }
-      var node = field.querySelector('.r-field-error');
-      if (node) { return node; }
-      node = document.createElement('p');
-      node.className = 'r-field-error';
-      node.id = input.id + '-error';
-      field.appendChild(node);
-      return node;
-    }
-    function showError(input, message) {
-      input.classList.add('r-field-invalid');
-      input.setAttribute('aria-invalid', 'true');
-      errorNode(input).textContent = message;
-    }
-    function clearError(input) {
-      input.classList.remove('r-field-invalid');
-      input.removeAttribute('aria-invalid');
-      var field = fieldOf(input);
-      var node = field ? field.querySelector('.r-field-error') : null;
-      if (node) { node.remove(); }
-    }
-
-    form.addEventListener('submit', function (event) {
-      var email = form.elements.email;
-      var password = form.elements.password;
-      var firstInvalid = null;
-      clearError(email);
-      clearError(password);
-      if (!email.value.trim()) {
-        showError(email, copy.emailRequired); firstInvalid = firstInvalid || email;
-      } else if (!emailPattern.test(email.value.trim())) {
-        showError(email, copy.emailInvalid); firstInvalid = firstInvalid || email;
-      }
-      if (!password.value) {
-        showError(password, copy.passwordRequired); firstInvalid = firstInvalid || password;
-      }
-      if (firstInvalid) {
-        event.preventDefault();
-        firstInvalid.focus();
-      }
-    });
-    [form.elements.email, form.elements.password].forEach(function (input) {
-      input.addEventListener('input', function () { clearError(input); });
-    });
-  })();
+  document.addEventListener('DOMContentLoaded', function () {
+    window.BRMLAuthForm('auth-login-form', [
+      { name: 'email', required: {{ t('auth2.err_email_required')|tojson }}, email: {{ t('auth2.err_email_invalid')|tojson }} },
+      { name: 'password', trim: false, required: {{ t('auth2.err_password_required')|tojson }} }
+    ]);
+  });
 </script>
 {% endblock %}
