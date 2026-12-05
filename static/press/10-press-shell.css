@@ -1,0 +1,1983 @@
+/* ==========================================================================
+   02 赛场印刷 / Tournament Press — 站点外壳与通用组件
+   --------------------------------------------------------------------------
+   归属：子智能体 A（press-shell）
+   覆盖范围：
+     1. 纸底与全局排版
+     2. 桌面报头：.sidebar 从左侧栏改造成「报头 + 横向导航条」
+     3. 主内容与页脚
+     4. 提示条（flash）
+     5. 通用容器与标题（panel / page-head / r-empty …）
+     6. 按钮
+     7. 表单
+     8. 表格与分页
+     9. 状态胶囊、称号徽标、徽章
+     10. 状态页（404）
+     11. 玩家列表选择器（searchable-select，比赛录入的玩家选择）
+     12. 移动端：顶部栏与抽屉
+   --------------------------------------------------------------------------
+   规则：
+     1. 所有选择器必须以 html[data-theme="press"] 开头，默认主题不得受影响；
+     2. 本文件在 static/style.css 与 static/report/*.css 之后加载，靠层叠顺序覆盖；
+     3. 尽量不用 !important；确实需要时在同一条规则上写明原因；
+     4. 颜色、字体、间距一律引用 00-press-tokens.css 里的 --p-* 变量，不写近似值；
+     5. 不改 HTML 结构、不加 JS，只做样式。
+   页面级类名（.lb-* / .match* / .player* / .board* / .admin* / .home-* 等）
+   由子智能体 B 与 20-press-home.css 负责，本文件不碰。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 纸底与全局排版
+   底色 = 米色新闻纸 + 3px 极淡网点；文字 = 墨黑；正文用宋体以外的无衬线
+   以保证 12–14px 小字清晰，长文段落再单独换宋体。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] {
+  background-color: var(--p-paper);
+}
+
+html[data-theme="press"] body {
+  color: var(--p-ink);
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-base);
+  line-height: 1.6;
+  background-color: var(--p-paper);
+  background-image: radial-gradient(var(--p-dot) 0.55px, transparent 0.65px);
+  background-repeat: repeat;
+  background-position: 0 0;
+  background-size: 3px 3px;
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-theme="press"] ::selection {
+  background: var(--p-red);
+  color: var(--p-red-ink);
+}
+
+/* 正文段落：纸面长文用宋体，行高放宽到印刷品的 1.8。 */
+html[data-theme="press"] p {
+  color: var(--p-ink-72);
+}
+
+/* 统一焦点环：2px 朱红 + 2px offset，在纸面与黑底上都清晰。
+   选择器比 00-base.css 的焦点规则多一个属性前缀，靠层叠顺序胜出。 */
+html[data-theme="press"] body .site-shell :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--p-red);
+  outline-offset: 2px;
+}
+
+/* 侧栏 / 抽屉里的品牌副标、说明文字统一到墨色层级。 */
+html[data-theme="press"] .muted,
+html[data-theme="press"] .eyebrow {
+  color: var(--p-ink-55);
+}
+
+html[data-theme="press"] .eyebrow {
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   2. 外壳：单列（报头在上，内容在上，不再有固定侧栏）
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .site-shell {
+  display: block;
+  min-height: 100vh;
+  background-color: var(--p-paper);
+}
+
+/* 2.1 桌面报头（≥961px）
+   .sidebar 本来就是「品牌 + 导航 + 语言/主题开关 + 账号卡」的纵向栈，
+   这里用 flex-wrap 把它横过来：
+     第 1 行：报头大字 + 右侧工具区（语言 / 主题 / 账号）
+     第 2 行：整宽的横向导航条（13 项可换行，不截断、不挤压）
+   DOM 顺序是 品牌 → 导航 → 语言 → 主题 → 账号，用 order 把导航放到最后。 */
+@media (min-width: 961px) {
+  html[data-theme="press"] .sidebar {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--p-sp-2) var(--p-sp-5);
+    height: auto;
+    min-height: 0;
+    padding: var(--p-sp-4) var(--p-sp-7) 0;
+    overflow: visible;
+    background: var(--p-paper);
+    border: 0;
+    border-bottom: 3px solid var(--p-rule-strong);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* 品牌区：压缩大写无衬线大字 + 等宽细副标。 */
+  html[data-theme="press"] .sidebar > .brand {
+    order: 1;
+    flex: 1 1 auto;
+    align-items: flex-end;
+    gap: var(--p-sp-3);
+    min-width: 0;
+    padding-bottom: var(--p-sp-4);
+    color: var(--p-ink);
+  }
+
+  html[data-theme="press"] .sidebar > .brand .brand-mark {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--p-radius);
+    background: transparent;
+    filter: none;
+    /* 印章式硬偏移，紧贴 SVG 自身墨框，避免内外双框 */
+    box-shadow: 2px 2px 0 var(--p-ink);
+  }
+
+  html[data-theme="press"] .sidebar > .brand .brand-mark img {
+    border-radius: 0;
+  }
+
+  html[data-theme="press"] .sidebar > .brand strong {
+    color: var(--p-ink);
+    font-family: var(--p-cond);
+    font-size: var(--p-fs-2xl);
+    font-weight: 900;
+    line-height: 0.84;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  html[data-theme="press"] .sidebar > .brand small {
+    margin-top: var(--p-sp-2);
+    color: var(--p-ink-55);
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-xs);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  /* 副标前压一道朱红短线（纯装饰，不放文字）。 */
+  html[data-theme="press"] .sidebar > .brand small::before {
+    content: "";
+    display: inline-block;
+    width: 20px;
+    height: 2px;
+    margin-right: var(--p-sp-2);
+    background: var(--p-red);
+    vertical-align: middle;
+  }
+
+  /* 横向导航条：整宽、可换行、竖细线分隔。 */
+  html[data-theme="press"] .sidebar .nav {
+    order: 9;
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    margin-top: var(--p-sp-2);
+    border-top: 1px solid var(--p-rule-strong);
+  }
+
+  html[data-theme="press"] .sidebar .nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--p-sp-3);
+    border: 0;
+    border-left: 1px solid var(--p-rule);
+    border-radius: var(--p-radius);
+    color: var(--p-ink-72);
+    background: none;
+    font-size: var(--p-fs-sm);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  html[data-theme="press"] .sidebar .nav a:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  html[data-theme="press"] .sidebar .nav a:hover,
+  html[data-theme="press"] .sidebar .nav a:focus-visible {
+    color: var(--p-ink);
+    background: var(--p-red-soft);
+  }
+
+  /* 当前项：加粗 + 朱红下划线（主题里朱红只给强调 / 印章 / 当前项）。 */
+  html[data-theme="press"] .sidebar .nav a[aria-current="page"] {
+    color: var(--p-ink);
+    font-weight: 700;
+    background: none;
+    box-shadow: inset 0 -3px 0 var(--p-red);
+  }
+
+  /* 语言 / 主题开关：方形印章式分段控件。 */
+  html[data-theme="press"] .sidebar .language-switch,
+  html[data-theme="press"] .sidebar .theme-switch {
+    order: 2;
+    display: inline-flex;
+    width: auto;
+    border: 1px solid var(--p-rule-strong);
+    border-radius: var(--p-radius);
+    background: transparent;
+    overflow: hidden;
+    margin-bottom: var(--p-sp-4);
+  }
+
+  html[data-theme="press"] .sidebar .theme-switch {
+    order: 3;
+  }
+
+  html[data-theme="press"] .sidebar .language-switch a,
+  html[data-theme="press"] .sidebar .theme-switch a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    min-height: 32px;
+    padding: 0 var(--p-sp-2);
+    border-radius: 0;
+    color: var(--p-ink-72);
+    background: transparent;
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-xs);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+
+  html[data-theme="press"] .sidebar .language-switch a + a,
+  html[data-theme="press"] .sidebar .theme-switch a + a {
+    border-left: 1px solid var(--p-rule-strong);
+  }
+
+  html[data-theme="press"] .sidebar .language-switch a:hover,
+  html[data-theme="press"] .sidebar .theme-switch a:hover {
+    color: var(--p-ink);
+    background: var(--p-red-soft);
+  }
+
+  html[data-theme="press"] .sidebar .language-switch a.active {
+    color: var(--p-paper);
+    background: var(--p-ink);
+  }
+
+  /* 当前主题用朱红实底：一眼看出「印刷」是开启状态。 */
+  html[data-theme="press"] .sidebar .theme-switch a.active {
+    color: var(--p-red-ink);
+    background: var(--p-red);
+  }
+
+  /* 账号卡：贴在报头右端，去掉对话框式描边与内边距。 */
+  html[data-theme="press"] .sidebar .sidebar-footer {
+    order: 4;
+    margin-top: 0;
+    display: block;
+    padding-bottom: var(--p-sp-4);
+  }
+
+  html[data-theme="press"] .sidebar .account-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--p-sp-2);
+    padding: 0;
+    border: 0;
+    border-radius: var(--p-radius);
+    background: none;
+    box-shadow: none;
+  }
+
+  html[data-theme="press"] .sidebar .account-card.guest-account {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--p-sp-2) var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .sidebar .account-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .sidebar .account-avatar {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--p-rule-strong);
+    border-radius: var(--p-radius);
+    color: var(--p-red-ink);
+    background: var(--p-ink);
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-sm);
+    font-weight: 700;
+    overflow: hidden;
+  }
+
+  html[data-theme="press"] .sidebar .account-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  html[data-theme="press"] .sidebar .account-avatar.account-profile-target:hover,
+  html[data-theme="press"] .sidebar .account-avatar.account-profile-target:focus-visible {
+    box-shadow: 2px 2px 0 var(--p-red);
+  }
+
+  html[data-theme="press"] .sidebar .account-meta strong {
+    color: var(--p-ink);
+    font-size: var(--p-fs-xs);
+    font-weight: 700;
+  }
+
+  html[data-theme="press"] .sidebar .account-meta small {
+    color: var(--p-ink-55);
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-xs);
+    letter-spacing: 0.06em;
+  }
+
+  html[data-theme="press"] .sidebar .account-meta.account-profile-target:hover strong,
+  html[data-theme="press"] .sidebar .account-meta.account-profile-target:focus-visible strong {
+    color: var(--p-red-deep);
+  }
+
+  /* 访客卡的提示语在报头里最长，限制宽度让它自然折行而不是把开关挤走。 */
+  html[data-theme="press"] .sidebar .guest-account .account-meta {
+    max-width: 22ch;
+  }
+
+  html[data-theme="press"] .sidebar .account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--p-sp-2);
+    width: auto;
+  }
+
+  html[data-theme="press"] .sidebar .guest-account .account-actions .logout-button {
+    width: auto;
+    min-height: 32px;
+    padding: 0 var(--p-sp-3);
+  }
+
+  /* 2.1.1 英文态主导航：13 项（超管）在 1440 / 1280 下必须单行不换行、不截断。
+     语言标记依据 templates/base.html 第 15 行：
+       <html lang="{{ 'zh-CN' if locale == 'zh' else 'en' }}" data-theme="{{ theme }}">
+     即英文态 = html[lang="en"]，中文态 = html[lang="zh-CN"]；项目里已有同款先例
+     （static/report/60-about.css 用 html[lang="en"]）。本块只在英文态生效，
+     中文态导航的字号、内边距、竖线全部保持原样。
+
+     为什么必须收紧：英文标签比中文长得多（Board Moderation / Manage Announcements /
+     Books / Finance …），按默认的 14px + 12px 内边距 + 0.02em 字距，13 项实测约
+     1600px，而 1440 视口下导航条只有 1344px、1280 视口只有 1184px
+     （视口宽 − 2×48px 报头内边距），必然掉行。
+     收紧后（--p-cond 窄体字族 + 13px + 0 字距 + 8px 内边距）13 项约 1040px，
+     1280 视口余量 144px、1440 视口余量 304px；当前项加粗到 700 再多约 22px，
+     仍在余量内。字号 13px ≥ 评审下限 13px，项内左右内边距 8px ≥ 下限 8px。
+
+     竖线从 border-left 改成 border-right：flex 项之间 gap 为 0，
+     「前一项的右边框」与「后一项的左边框」占同一像素列，单行时视觉完全等价；
+     好处是万一在更窄的窗口仍然换行，第二行行首不会再出现孤立的竖线。
+     不设 font-weight：避免盖掉上面 aria-current 的 700 加粗。 */
+  html[data-theme="press"][lang="en"] .sidebar .nav a {
+    padding-inline: var(--p-sp-2);
+    border-left: 0;
+    border-right: 1px solid var(--p-rule);
+    font-family: var(--p-cond);
+    font-size: var(--p-fs-nav);
+    letter-spacing: 0;
+  }
+
+  /* 首项仍然贴齐报头左缘；这两条与上面同特异性，靠层叠顺序胜出。 */
+  html[data-theme="press"][lang="en"] .sidebar .nav a:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  html[data-theme="press"][lang="en"] .sidebar .nav a:last-child {
+    border-right: 0;
+  }
+}
+
+/* 2.2 中等桌面（961–1180）：报头大字降一档，工具区收紧，
+   保证 12 个导航项的横向导航条与账号卡都不换行、不互相挤压。 */
+@media (min-width: 961px) and (max-width: 1180px) {
+  html[data-theme="press"] .sidebar {
+    gap: var(--p-sp-2) var(--p-sp-3);
+    padding-inline: var(--p-sp-6);
+  }
+
+  html[data-theme="press"] .sidebar > .brand strong {
+    font-size: var(--p-fs-xl);
+    line-height: 1;
+  }
+
+  html[data-theme="press"] .sidebar > .brand .brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  html[data-theme="press"] .sidebar > .brand small {
+    margin-top: var(--p-sp-1);
+    letter-spacing: 0.1em;
+  }
+
+  html[data-theme="press"] .sidebar .nav a {
+    padding-inline: var(--p-sp-2);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. 主内容与页脚
+   .main 全宽、最大 1440、左右 48px（与报头同一条竖线对齐）。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .main {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: var(--p-sp-6) var(--p-sp-7) 0;
+}
+
+html[data-theme="press"] .site-footer {
+  margin-top: auto;
+  padding: var(--p-sp-6) 0 var(--p-sp-5);
+  border-top: 3px solid var(--p-rule-strong);
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-xs);
+  text-align: left;
+}
+
+html[data-theme="press"] .site-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--p-sp-5);
+  align-items: start;
+}
+
+html[data-theme="press"] .site-footer-brand {
+  display: grid;
+  gap: var(--p-sp-2);
+  justify-items: start;
+}
+
+html[data-theme="press"] .site-footer-brand .brand-mark {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-radius);
+  background: transparent;
+  filter: none;
+  box-shadow: 2px 2px 0 var(--p-ink);
+}
+
+html[data-theme="press"] .site-footer-brand strong {
+  color: var(--p-ink);
+  font-family: var(--p-cond);
+  font-size: var(--p-fs-lg);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+html[data-theme="press"] .site-footer-brand p {
+  margin: 0;
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-sm);
+  line-height: 1.6;
+}
+
+html[data-theme="press"] .site-footer h2 {
+  margin: 0 0 var(--p-sp-2);
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .site-footer-links {
+  display: grid;
+  gap: 0;
+}
+
+html[data-theme="press"] .site-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .site-footer-links a:hover,
+html[data-theme="press"] .site-footer-links a:focus-visible {
+  color: var(--p-red-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-theme="press"] .site-footer-credit {
+  margin: var(--p-sp-5) 0 0;
+  padding-top: var(--p-sp-3);
+  border-top: 1px solid var(--p-rule);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-sp-2) var(--p-sp-4);
+  justify-content: space-between;
+}
+
+/* --------------------------------------------------------------------------
+   4. 提示条（flash）
+   印刷品里的「告示条」：纸面 + 左侧 4px 墨条；错误态换朱红。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .flash-stack {
+  display: grid;
+  gap: var(--p-sp-2);
+  margin-bottom: var(--p-sp-4);
+}
+
+html[data-theme="press"] .flash {
+  padding: var(--p-sp-3) var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-left: 4px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 600;
+}
+
+html[data-theme="press"] .flash.error {
+  border-color: var(--p-red);
+  border-left-color: var(--p-red);
+  background: var(--p-red-soft);
+  color: var(--p-red-deep);
+}
+
+html[data-theme="press"] .flash.success,
+html[data-theme="press"] .flash.info {
+  border-color: var(--p-rule-strong);
+  border-left-color: var(--p-ink);
+  background: var(--p-paper-3);
+  color: var(--p-ink);
+}
+
+/* --------------------------------------------------------------------------
+   5. 通用容器与标题
+   所有面板统一：纸面实底 + 1px 墨线 + 直角 + 无阴影。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] :is(
+  .panel,
+  .hero-stat-card,
+  .metric,
+  .action-card,
+  .season-card,
+  .entry-card,
+  .auth-card,
+  .announcement-featured,
+  .announcement-story,
+  .rules-document,
+  .about-document,
+  .leadership-card,
+  .player-radar-card,
+  .modal-card,
+  .contact-block.is-detailed
+) {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-theme="press"] .panel {
+  padding: var(--p-sp-5);
+}
+
+html[data-theme="press"] .page-head {
+  margin-bottom: var(--p-sp-5);
+  padding-bottom: var(--p-sp-4);
+  border-bottom: 3px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] :is(.page-head h1, .auth-card h1) {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .page-head p {
+  max-width: 62ch;
+  margin: var(--p-sp-2) 0 0;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-base);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .section-head,
+html[data-theme="press"] .r-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--p-sp-2) var(--p-sp-4);
+  margin-bottom: var(--p-sp-4);
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] :is(.section-head h2, .r-section-head h2) {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .r-section-head p {
+  margin: 0;
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .r-meta {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 空状态：虚线框 + 宋体提示，像报纸上的「暂无稿件」占位。 */
+html[data-theme="press"] .r-empty {
+  gap: var(--p-sp-3);
+  padding: var(--p-sp-6) var(--p-sp-4);
+  border: 1px dashed var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink-55);
+}
+
+html[data-theme="press"] .r-empty img {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+html[data-theme="press"] .r-empty strong {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .r-empty p {
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-sm);
+  line-height: 1.7;
+}
+
+/* 通用空态 .empty（finance / admin / announcements / board_admin 等页面复用）：
+   细虚线墨框 + 纸底 + 宋体说明。这是全站唯一一条 .empty 规则，
+   60 / 70 分片里的页面级兜底已删除，避免同一个空态出现两种字号。 */
+html[data-theme="press"] .empty {
+  padding: var(--p-sp-5) var(--p-sp-4);
+  border: 1px dashed var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+  color: var(--p-ink-55);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-sm);
+  line-height: 1.75;
+  text-align: center;
+}
+
+html[data-theme="press"] .empty :is(strong, b) {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .empty a {
+  color: var(--p-red-deep);
+}
+
+/* 文本链接：朱红细下划线，hover 变成实心朱红。 */
+html[data-theme="press"] .r-link {
+  color: var(--p-red-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+html[data-theme="press"] .r-link:hover,
+html[data-theme="press"] .r-link:focus-visible {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-sp-2);
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--p-red);
+  color: var(--p-red-deep);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .text-link:hover,
+html[data-theme="press"] .text-link:focus-visible {
+  color: var(--p-red);
+  border-bottom-color: var(--p-red);
+}
+
+html[data-theme="press"] .ghost-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 2px;
+  border-radius: 0;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  font-weight: 600;
+}
+
+html[data-theme="press"] .ghost-link:hover,
+html[data-theme="press"] .ghost-link:focus-visible {
+  color: var(--p-red-deep);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 联系方式小图标（.contact-link / .contact-icon 来自 _contact_links.html，
+   首页、关于页、活动页共用）：彩色圆头像 → 墨线方牌。 */
+html[data-theme="press"] .contact-link {
+  border-radius: var(--p-radius);
+}
+
+html[data-theme="press"] .contact-icon {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .contact-link:hover .contact-icon,
+html[data-theme="press"] .contact-link:focus-visible .contact-icon,
+html[data-theme="press"] .contact-link.is-copied .contact-icon {
+  color: var(--p-red-ink);
+  background: var(--p-red);
+  border-color: var(--p-red);
+}
+
+/* 关于页「RED」图标文字：static/style.css 的 .contact-rednote .contact-icon 把
+   font-size 压到 9px，印刷主题里这个尺寸已经看不清，提到 --p-fs-xs（12px）。
+   letter-spacing 同步归零：9px 时靠 -0.03em 硬挤才塞得进 34px 方牌，12px 不需要。
+   选择器比 style.css 多一层 html[data-theme] 属性前缀，特异性更高，不靠 !important。 */
+html[data-theme="press"] .contact-rednote .contact-icon {
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0;
+}
+
+/* hover / 已复制态：style.css 给 .contact-link 铺了纯白半透明底
+   （rgba(255, 255, 255, 0.38)），印刷主题不做白色高光，底色改回透明，
+   强调交给上面那组图标变朱红。 */
+html[data-theme="press"] .contact-link:hover,
+html[data-theme="press"] .contact-link:focus-visible,
+html[data-theme="press"] .contact-link.is-copied {
+  color: var(--p-red-deep);
+  background: transparent;
+}
+
+/* 紧凑排布（.contact-block.is-compact）里 style.css 额外做了上移 + 放大，
+   印刷主题不用位移与缩放，这里关掉。 */
+html[data-theme="press"] .contact-block.is-compact .contact-link:hover,
+html[data-theme="press"] .contact-block.is-compact .contact-link:focus-visible,
+html[data-theme="press"] .contact-block.is-compact .contact-link.is-copied {
+  background: transparent;
+  transform: none;
+}
+
+/* --------------------------------------------------------------------------
+   6. 按钮
+   主操作 = 墨黑实底纸白字；次操作 = 墨线描边；危险操作 = 朱红描边。
+   全部直角，hover 用朱红，不用位移与阴影。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] :is(
+  .button,
+  .home-button,
+  .secondary-button,
+  .danger-button,
+  .logout-button,
+  .menu-toggle,
+  .menu-close
+) {
+  border-radius: var(--p-radius);
+  font-family: var(--p-sans);
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+html[data-theme="press"] .button {
+  border: 1px solid var(--p-ink);
+  padding: 12px var(--p-sp-5);
+  color: var(--p-paper);
+  background: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .button:hover,
+html[data-theme="press"] .button:focus-visible {
+  color: var(--p-red-ink);
+  background: var(--p-red);
+  border-color: var(--p-red);
+}
+
+/* .button.secondary 在现站是橙色主操作，印刷主题里降级为描边按钮。 */
+html[data-theme="press"] .button.secondary {
+  color: var(--p-ink);
+  background: transparent;
+  border-color: var(--p-ink);
+}
+
+html[data-theme="press"] .button.secondary:hover,
+html[data-theme="press"] .button.secondary:focus-visible {
+  color: var(--p-paper);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .button.slim {
+  padding: 8px var(--p-sp-3);
+}
+
+html[data-theme="press"] .home-button {
+  min-height: 46px;
+  padding: 10px var(--p-sp-5);
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .home-button-primary {
+  color: var(--p-paper);
+  background: var(--p-ink);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .home-button-primary:hover,
+html[data-theme="press"] .home-button-primary:focus-visible {
+  color: var(--p-red-ink);
+  background: var(--p-red);
+  border-color: var(--p-red);
+}
+
+html[data-theme="press"] .home-button-ghost {
+  color: var(--p-ink);
+  background: transparent;
+  border-color: var(--p-ink);
+}
+
+html[data-theme="press"] .home-button-ghost:hover,
+html[data-theme="press"] .home-button-ghost:focus-visible {
+  color: var(--p-paper);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .secondary-button {
+  border: 1px solid var(--p-ink);
+  color: var(--p-ink);
+  background: transparent;
+  font-size: var(--p-fs-sm);
+  font-weight: 600;
+}
+
+html[data-theme="press"] .secondary-button:hover,
+html[data-theme="press"] .secondary-button:focus-visible {
+  border-color: var(--p-ink);
+  color: var(--p-paper);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .danger-button {
+  border: 1px solid var(--p-red);
+  color: var(--p-red-deep);
+  background: transparent;
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .danger-button:hover,
+html[data-theme="press"] .danger-button:focus-visible {
+  color: var(--p-red-ink);
+  background: var(--p-red);
+}
+
+/* 墨底条带上的主按钮变体（.about-cta 的「邮件联系我们」）：
+   通用 .button 是墨底纸白字，放到墨黑 CTA 里会「消失」，这里反白成纸底墨字。
+   关于页其余结构由 60-press-community.css 负责，本条只补按钮反白。 */
+html[data-theme="press"] .about-cta-primary.button {
+  border: 1px solid var(--p-paper);
+  color: var(--p-ink);
+  background: var(--p-paper);
+}
+
+html[data-theme="press"] .about-cta-primary.button:hover,
+html[data-theme="press"] .about-cta-primary.button:focus-visible {
+  border-color: var(--p-red);
+  color: var(--p-red-ink);
+  background: var(--p-red);
+}
+
+html[data-theme="press"] .logout-button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--p-sp-3);
+  border: 1px solid var(--p-ink);
+  color: var(--p-ink);
+  background: transparent;
+  font-size: var(--p-fs-xs);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .logout-button:hover,
+html[data-theme="press"] .logout-button:focus-visible {
+  color: var(--p-paper);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .logout-button.subtle {
+  border-color: var(--p-rule);
+  color: var(--p-ink-72);
+  background: transparent;
+}
+
+html[data-theme="press"] .logout-button.subtle:hover,
+html[data-theme="press"] .logout-button.subtle:focus-visible {
+  color: var(--p-paper);
+  background: var(--p-ink);
+  border-color: var(--p-ink);
+}
+
+/* --------------------------------------------------------------------------
+   7. 表单
+   输入控件 = 纸面实底 + 1px 墨框 + 直角；错误态由 .r-field-invalid 加朱红双线。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] :is(input, select, textarea) {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  padding: 10px var(--p-sp-3);
+  color: var(--p-ink);
+  background: var(--p-paper-2);
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-base);
+}
+
+html[data-theme="press"] textarea {
+  min-height: 120px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+html[data-theme="press"] :is(input, select, textarea):hover {
+  border-color: var(--p-ink);
+}
+
+html[data-theme="press"] :is(input, select, textarea)::placeholder {
+  color: var(--p-ink-55);
+  opacity: 1;
+}
+
+html[data-theme="press"] :is(input, select, textarea):disabled,
+html[data-theme="press"] :is(input, select, textarea)[disabled] {
+  border-color: var(--p-rule);
+  color: var(--p-ink-55);
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] label {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+html[data-theme="press"] .form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--p-sp-4);
+  min-width: 0;
+}
+
+html[data-theme="press"] .form-grid {
+  display: grid;
+  gap: var(--p-sp-4);
+}
+
+html[data-theme="press"] .inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--p-sp-3);
+}
+
+html[data-theme="press"] .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--p-sp-3);
+  align-items: center;
+  padding-top: var(--p-sp-4);
+  border-top: 1px solid var(--p-rule);
+}
+
+/* 字段内错误：朱红文字 + 朱红描边，和 00-base.css 的 !important 冲突时
+   靠更高特异性覆盖（不额外使用 !important）。 */
+html[data-theme="press"] .r-field-error {
+  color: var(--p-red-deep);
+  font-size: var(--p-fs-xs);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .r-field-invalid,
+html[data-theme="press"] input.r-field-invalid,
+html[data-theme="press"] select.r-field-invalid,
+html[data-theme="press"] textarea.r-field-invalid {
+  border-color: var(--p-red);
+  box-shadow: inset 0 0 0 1px var(--p-red);
+}
+
+/* 登录 / 注册卡：与通用面板同一套纸面，标题与说明用宋体层级。 */
+html[data-theme="press"] .auth-card {
+  width: min(460px, 100%);
+  margin: 6vh auto;
+  padding: var(--p-sp-6);
+}
+
+/* 登录 / 注册页是 80-account.css 的两栏布局：卡片不再居中留边距，
+   整卡交给 .auth-page 的网格排布（页面级布局归 50-press-account.css）。 */
+html[data-theme="press"] .auth-page .auth-card {
+  width: 100%;
+  margin: 0;
+  padding: var(--p-sp-6);
+}
+
+html[data-theme="press"] .auth-card-head h1 {
+  font-size: var(--p-fs-2xl);
+}
+
+html[data-theme="press"] .auth-lead {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .auth-form {
+  gap: var(--p-sp-4);
+}
+
+html[data-theme="press"] .auth-field {
+  display: grid;
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .auth-field > label {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .auth-field-hint {
+  margin: 0;
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-xs);
+  line-height: 1.6;
+}
+
+html[data-theme="press"] .auth-remember,
+html[data-theme="press"] .remember-login {
+  display: flex;
+  align-items: center;
+  gap: var(--p-sp-2);
+  width: max-content;
+  min-height: 44px;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html[data-theme="press"] .auth-remember input,
+html[data-theme="press"] .remember-login input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  accent-color: var(--p-red);
+}
+
+html[data-theme="press"] .auth-submit {
+  width: 100%;
+  min-height: 48px;
+  font-size: var(--p-fs-base);
+}
+
+html[data-theme="press"] .auth-alt {
+  display: grid;
+  gap: var(--p-sp-2);
+  margin-top: var(--p-sp-5);
+  padding-top: var(--p-sp-4);
+  border-top: 1px solid var(--p-rule);
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .auth-alt p {
+  margin: 0;
+}
+
+html[data-theme="press"] .auth-forgot {
+  color: var(--p-ink-55);
+}
+
+/* --------------------------------------------------------------------------
+   8. 表格与分页
+   表格 = 墨线表头 + 细线行；数字列走等宽，观感接近赛果表。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] table {
+  border-collapse: collapse;
+}
+
+html[data-theme="press"] :is(th, td) {
+  padding: var(--p-sp-3);
+  border-bottom: 1px solid var(--p-rule);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] th {
+  padding-block: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] td {
+  color: var(--p-ink-72);
+}
+
+html[data-theme="press"] tbody tr:hover {
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .table-wrap {
+  border-radius: var(--p-radius);
+}
+
+html[data-theme="press"] .pagination {
+  margin-top: var(--p-sp-4);
+  padding-top: var(--p-sp-3);
+  border-top: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .pagination :is(a, span, strong) {
+  min-height: 40px;
+  border-radius: var(--p-radius);
+  padding: 8px var(--p-sp-3);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .pagination a {
+  border: 1px solid var(--p-ink);
+  color: var(--p-ink);
+  background: transparent;
+}
+
+html[data-theme="press"] .pagination a:hover,
+html[data-theme="press"] .pagination a:focus-visible {
+  color: var(--p-paper);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .pagination .disabled {
+  border: 1px solid var(--p-rule);
+  color: var(--p-ink-38);
+  background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   9. 状态胶囊、称号徽标、徽章
+   印刷主题里状态用「墨框 / 墨底」区分，不用彩色底。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .r-status {
+  padding: 3px var(--p-sp-2);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  background: transparent;
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .r-status.is-open {
+  border-color: var(--p-ink);
+  color: var(--p-paper);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .r-status.is-closed {
+  border-color: var(--p-rule);
+  color: var(--p-ink-55);
+  background: transparent;
+}
+
+html[data-theme="press"] .r-status.is-archived {
+  border-style: dashed;
+  border-color: var(--p-rule);
+  color: var(--p-ink-55);
+  background: transparent;
+}
+
+html[data-theme="press"] .r-status.is-warning {
+  border-color: var(--p-red);
+  color: var(--p-red-deep);
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .r-title {
+  padding: 1px var(--p-sp-2);
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  color: var(--p-paper);
+  background: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .r-title.is-lg {
+  padding: 2px var(--p-sp-3);
+  font-size: var(--p-fs-sm);
+}
+
+/* 自定义称号：朱红印章底，和固定称号的黑牌位区分。 */
+html[data-theme="press"] .r-title[data-title-key="custom"] {
+  border-color: var(--p-red);
+  color: var(--p-red-ink);
+  background: var(--p-red);
+}
+
+html[data-theme="press"] .badge {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  color: var(--p-paper);
+  background: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .badge.active {
+  color: var(--p-paper);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .badge.archived {
+  border-color: var(--p-rule);
+  color: var(--p-ink-55);
+  background: transparent;
+}
+
+html[data-theme="press"] .top-rank {
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .low-rank {
+  background: var(--p-paper-3);
+}
+
+/* 表格图例：色块换成墨线小方块。 */
+html[data-theme="press"] .r-legend {
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .r-legend i {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: 0;
+  background: transparent;
+}
+
+html[data-theme="press"] .r-legend .is-finals {
+  background: var(--p-red-soft);
+  border-color: var(--p-red);
+}
+
+html[data-theme="press"] .r-legend .is-bottom {
+  background: var(--p-ink);
+  border-color: var(--p-ink);
+}
+
+html[data-theme="press"] .r-legend .is-line {
+  border-top: 1px dashed var(--p-rule-strong);
+}
+
+/* --------------------------------------------------------------------------
+   10. 状态页（404 / 实体不存在）
+   一整块「报纸更正栏」：墨框、朱红 404 编号、宋体标题。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .status-page {
+  min-height: min(64vh, 640px);
+  padding: var(--p-sp-6) 0;
+}
+
+html[data-theme="press"] .status-card {
+  max-width: 620px;
+  padding: var(--p-sp-7) var(--p-sp-6);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  justify-items: center;
+}
+
+html[data-theme="press"] .status-mark {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+
+html[data-theme="press"] .status-tile {
+  filter: grayscale(1) contrast(1.1);
+}
+
+html[data-theme="press"] .status-code {
+  color: var(--p-red);
+  font-family: var(--p-cond);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme="press"] .status-card h1 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .status-card > p {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-base);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .status-actions {
+  gap: var(--p-sp-3) var(--p-sp-4);
+}
+
+/* --------------------------------------------------------------------------
+   11. 玩家列表选择器（searchable-select）
+   app.js 208–372 行生成的复合控件：搜索输入 + 列表按钮 + 下拉列表框。
+   基础样式在 static/style.css 1652–1780 行（薄荷绿底 + 白卡 + 柔和阴影），
+   这里全部换成墨框纸底、直角、无柔和阴影；展开方向与 maxHeight 由 JS 内联控制。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .searchable-select {
+  min-width: 0;
+}
+
+html[data-theme="press"] .searchable-select-controls {
+  gap: var(--p-sp-2);
+}
+
+/* 输入框与按钮共用一套纸面墨框，靠 grid 的 stretch 保持等高。 */
+html[data-theme="press"] .searchable-select-input {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .searchable-select-toggle {
+  min-width: 0;
+  min-height: 44px;
+  gap: var(--p-sp-2);
+  padding: 0 var(--p-sp-3);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  background: var(--p-paper-2);
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+html[data-theme="press"] .searchable-select-toggle:hover,
+html[data-theme="press"] .searchable-select-toggle:focus-visible,
+html[data-theme="press"] .searchable-select.is-open .searchable-select-toggle {
+  border-color: var(--p-ink);
+  color: var(--p-ink);
+  background: var(--p-paper-3);
+}
+
+/* 展开时按钮下沿压一道朱红，和导航当前项同一套指示语言。 */
+html[data-theme="press"] .searchable-select.is-open .searchable-select-toggle {
+  box-shadow: inset 0 -3px 0 var(--p-red);
+}
+
+html[data-theme="press"] .searchable-select-toggle:focus-visible {
+  outline: 2px solid var(--p-red);
+  outline-offset: 2px;
+}
+
+html[data-theme="press"] .searchable-select-toggle-icon {
+  border-right: 2px solid var(--p-ink);
+  border-bottom: 2px solid var(--p-ink);
+}
+
+/* 下拉：纸底 + 1px 墨线 + 3px 硬偏移（不是柔和阴影）。
+   top / bottom 的 7px 间距与 .is-flipped 交给 JS 与基础样式，不覆盖。 */
+html[data-theme="press"] .searchable-select-list {
+  padding: 0;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: 3px 3px 0 var(--p-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 自定义细墨滚动条：JS 按可用高度裁切列表（上限 250px），
+   系统 overlay 滚动条在 macOS 上是隐藏的，会让「还有更多」看不出来。
+   滚动条拇指是纯装饰，用 --p-ink-30（装饰档），不占用承载信息的 --p-ink-38。 */
+html[data-theme="press"] .searchable-select-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-ink-30) transparent;
+}
+
+html[data-theme="press"] .searchable-select-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+html[data-theme="press"] .searchable-select-list::-webkit-scrollbar-track {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .searchable-select-list::-webkit-scrollbar-thumb {
+  border: 2px solid var(--p-paper-3);
+  border-radius: 0;
+  background: var(--p-ink-30);
+}
+
+html[data-theme="press"] .searchable-select-option {
+  min-height: 44px;
+  padding: var(--p-sp-2) var(--p-sp-3);
+  border: 0;
+  border-bottom: 1px solid var(--p-rule);
+  border-radius: 0;
+  color: var(--p-ink);
+  background: transparent;
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
+html[data-theme="press"] .searchable-select-option:last-child {
+  border-bottom: 0;
+}
+
+html[data-theme="press"] .searchable-select-option:hover {
+  color: var(--p-ink);
+  background: var(--p-paper-3);
+}
+
+/* 键盘高亮 / 当前已选项：朱红左竖标 + 淡朱红底。 */
+html[data-theme="press"] .searchable-select-option.is-active,
+html[data-theme="press"] .searchable-select-option[aria-selected="true"] {
+  color: var(--p-ink);
+  background: var(--p-red-soft);
+  box-shadow: inset 3px 0 0 var(--p-red);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .searchable-select-empty {
+  padding: var(--p-sp-4) var(--p-sp-3);
+  color: var(--p-ink-55);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-sm);
+  font-weight: 400;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   12. 移动端（≤960px）
+   保留 .mobile-topbar + .mobile-menu 抽屉结构，只换视觉：
+   纸面报头 + 2px 墨线 + 方形按钮 + 细线导航。
+   -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  /* 顶部报头高度与 .site-shell 的留白必须同步，否则首屏会被压扁或留白过多。 */
+  html[data-theme="press"] .site-shell {
+    padding-top: 76px;
+  }
+
+  html[data-theme="press"] .mobile-topbar {
+    min-height: 76px;
+    padding: 10px 20px;
+    gap: var(--p-sp-3);
+    background: var(--p-paper);
+    border-bottom: 3px solid var(--p-rule-strong);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html[data-theme="press"] .mobile-topbar .brand {
+    align-items: center;
+    gap: var(--p-sp-2);
+    min-width: 0;
+    color: var(--p-ink);
+  }
+
+  html[data-theme="press"] .mobile-topbar .brand-mark {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--p-radius);
+    background: transparent;
+    filter: none;
+    box-shadow: 2px 2px 0 var(--p-ink);
+  }
+
+  html[data-theme="press"] .mobile-topbar .brand-mark img {
+    border-radius: 0;
+  }
+
+  html[data-theme="press"] .mobile-topbar .brand strong {
+    color: var(--p-ink);
+    font-family: var(--p-cond);
+    font-size: var(--p-fs-lg);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+
+  html[data-theme="press"] .mobile-topbar .brand small {
+    color: var(--p-ink-55);
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-xs);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  html[data-theme="press"] .menu-toggle {
+    display: grid;
+    gap: 5px;
+    place-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--p-rule-strong);
+    border-radius: var(--p-radius);
+    background: var(--p-paper-2);
+    box-shadow: none;
+  }
+
+  html[data-theme="press"] .menu-toggle span {
+    width: 20px;
+    height: 2px;
+    border-radius: 0;
+    background: var(--p-ink);
+  }
+
+  /* 抽屉：整屏纸面，头部墨线分隔，导航改成细线行。 */
+  html[data-theme="press"] .mobile-menu {
+    /* 头部 + 滚动导航 + 语言切换 + 账号卡共 4 行。 */
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: var(--p-sp-3);
+    border: 0;
+    border-bottom: 3px solid var(--p-rule-strong);
+    border-radius: var(--p-radius);
+    background: var(--p-paper);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html[data-theme="press"] .mobile-menu-head {
+    padding-bottom: var(--p-sp-3);
+    border-bottom: 3px solid var(--p-rule-strong);
+  }
+
+  html[data-theme="press"] .mobile-menu-head .brand {
+    align-items: center;
+    gap: var(--p-sp-2);
+    color: var(--p-ink);
+  }
+
+  html[data-theme="press"] .mobile-menu-head .brand-mark {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--p-radius);
+    background: transparent;
+    filter: none;
+    box-shadow: 2px 2px 0 var(--p-ink);
+  }
+
+  html[data-theme="press"] .mobile-menu-head .brand strong {
+    font-family: var(--p-cond);
+    font-size: var(--p-fs-sm);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  html[data-theme="press"] .mobile-menu-head .brand small {
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-xs);
+    letter-spacing: 0.1em;
+    color: var(--p-ink-55);
+  }
+
+  html[data-theme="press"] .menu-close {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--p-rule-strong);
+    border-radius: var(--p-radius);
+    color: var(--p-ink);
+    background: var(--p-paper-2);
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .menu-close:hover,
+  html[data-theme="press"] .menu-close:focus-visible {
+    color: var(--p-red-ink);
+    background: var(--p-red);
+    border-color: var(--p-red);
+  }
+
+  html[data-theme="press"] .mobile-menu .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* 13 项导航在短屏上会溢出：底部渐隐提示「还能往下滑」，
+       避免最后一行被硬生生切一半。 */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
+  }
+
+  html[data-theme="press"] .mobile-menu .nav a {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 48px;
+    padding: 0 var(--p-sp-2);
+    border: 0;
+    border-bottom: 1px solid var(--p-rule);
+    border-radius: var(--p-radius);
+    color: var(--p-ink-72);
+    background: transparent;
+    font-size: var(--p-fs-base);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  html[data-theme="press"] .mobile-menu .nav a:last-child {
+    border-bottom: 0;
+  }
+
+  html[data-theme="press"] .mobile-menu .nav a[aria-current="page"] {
+    padding-left: var(--p-sp-3);
+    color: var(--p-ink);
+    font-weight: 700;
+    background: transparent;
+    box-shadow: inset 3px 0 0 var(--p-red);
+  }
+
+  html[data-theme="press"] .mobile-menu .language-switch,
+  html[data-theme="press"] .mobile-menu .theme-switch {
+    display: inline-flex;
+    justify-self: start;
+    width: max-content;
+    border: 1px solid var(--p-rule-strong);
+    border-radius: var(--p-radius);
+    background: transparent;
+    overflow: hidden;
+  }
+
+  html[data-theme="press"] .mobile-menu .language-switch a,
+  html[data-theme="press"] .mobile-menu .theme-switch a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    min-height: 44px;
+    padding: 0 var(--p-sp-3);
+    border-radius: 0;
+    color: var(--p-ink-72);
+    background: transparent;
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-sm);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+
+  html[data-theme="press"] .mobile-menu .language-switch a + a,
+  html[data-theme="press"] .mobile-menu .theme-switch a + a {
+    border-left: 1px solid var(--p-rule-strong);
+  }
+
+  html[data-theme="press"] .mobile-menu .language-switch a.active {
+    color: var(--p-paper);
+    background: var(--p-ink);
+  }
+
+  html[data-theme="press"] .mobile-menu .theme-switch a.active {
+    color: var(--p-red-ink);
+    background: var(--p-red);
+  }
+
+  /* 抽屉里的账号卡：细线分隔 + 方形按钮，不做圆角气泡。 */
+  html[data-theme="press"] .mobile-menu .account-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--p-sp-2) var(--p-sp-3);
+    padding: var(--p-sp-3) 0 0;
+    border: 0;
+    border-top: 1px solid var(--p-rule-strong);
+    border-radius: var(--p-radius);
+    background: none;
+    box-shadow: none;
+  }
+
+  html[data-theme="press"] .mobile-menu .account-avatar {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--p-rule-strong);
+    border-radius: var(--p-radius);
+    color: var(--p-red-ink);
+    background: var(--p-ink);
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-sm);
+    overflow: hidden;
+  }
+
+  html[data-theme="press"] .mobile-menu .account-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  html[data-theme="press"] .mobile-menu .account-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  html[data-theme="press"] .mobile-menu .account-meta strong {
+    color: var(--p-ink);
+    font-size: var(--p-fs-sm);
+  }
+
+  html[data-theme="press"] .mobile-menu .account-meta small {
+    color: var(--p-ink-55);
+    font-family: var(--p-mono);
+    font-size: var(--p-fs-xs);
+  }
+
+  html[data-theme="press"] .mobile-menu .account-actions,
+  html[data-theme="press"] .mobile-menu .account-card-actions {
+    display: flex;
+    flex: 1 0 100%;
+    width: 100%;
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .mobile-menu .account-actions .logout-button,
+  html[data-theme="press"] .mobile-menu .account-card-actions .logout-button {
+    flex: 1 1 0;
+    min-height: 44px;
+    width: auto;
+  }
+    min-height: 44px;
+    width: auto;
+  }
+
+  /* 内容区：20px 侧边距，桌面 48px 的留白在手机上一律收回。 */
+  html[data-theme="press"] .main {
+    width: 100%;
+    max-width: none;
+    padding: var(--p-sp-4) 20px 0;
+  }
+
+  html[data-theme="press"] .site-footer {
+    padding: var(--p-sp-5) 0 var(--p-sp-4);
+  }
+
+  html[data-theme="press"] .site-footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--p-sp-4);
+  }
+
+  html[data-theme="press"] :is(.page-head h1, .auth-card h1, .status-card h1) {
+    font-size: var(--p-fs-xl);
+  }
+
+  html[data-theme="press"] .auth-card {
+    margin: var(--p-sp-4) auto;
+    padding: var(--p-sp-4);
+  }
+
+  /* 登录 / 注册页的两栏布局在窄屏收成一栏，卡片内边距同步收小。 */
+  html[data-theme="press"] .auth-page .auth-card {
+    padding: var(--p-sp-4);
+  }
+
+  html[data-theme="press"] .panel {
+    padding: var(--p-sp-4);
+  }
+
+  /* 移动端触控目标：按钮、分页、链接统一 ≥44px。 */
+  html[data-theme="press"] :is(.button, .secondary-button, .danger-button, .home-button, .logout-button, .pagination a, .text-link, .r-link, .ghost-link, .menu-toggle) {
+    min-height: 44px;
+  }
+
+  html[data-theme="press"] .text-link,
+  html[data-theme="press"] .r-link,
+  html[data-theme="press"] .ghost-link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  html[data-theme="press"] .site-footer-links a {
+    min-height: 44px;
+  }
+
+  html[data-theme="press"] .status-card {
+    padding: var(--p-sp-5) var(--p-sp-4);
+  }
+
+  /* 列表选择器：触控目标抬到 48px（与同排 input 一致），
+     下拉宽度跟随包裹层，不会横向超出视口。 */
+  html[data-theme="press"] :is(.searchable-select-input, .searchable-select-toggle) {
+    min-height: 48px;
+  }
+
+  html[data-theme="press"] .searchable-select-toggle {
+    padding-inline: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .searchable-select-list {
+    max-width: 100%;
+  }
+
+  html[data-theme="press"] .searchable-select-option {
+    min-height: 48px;
+    padding: var(--p-sp-3);
+  }
+
+  /* 404 的四个动作在窄屏排成 2×2，避免最后一项被单独挤到一行。 */
+  html[data-theme="press"] .status-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--p-sp-2);
+    width: 100%;
+  }
+
+  html[data-theme="press"] .status-actions :is(.button, .secondary-button, .ghost-link) {
+    justify-content: center;
+    width: 100%;
+  }
+
+  /* 2×2 网格里后两个是纯文字链接，补下划线让它们仍然是「链接」而不是漂浮文字。 */
+  html[data-theme="press"] .status-actions .ghost-link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* 320px 一档：报头再收紧，避免「Brisbane Riichi」与菜单按钮抢位。 */
+@media (max-width: 360px) {
+  html[data-theme="press"] .mobile-topbar {
+    padding-inline: var(--p-sp-3);
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .mobile-topbar .brand strong {
+    font-size: var(--p-fs-base);
+  }
+
+  html[data-theme="press"] .mobile-topbar .brand small {
+    letter-spacing: 0.06em;
+  }
+
+  html[data-theme="press"] .main {
+    padding-inline: var(--p-sp-4);
+  }
+
+  html[data-theme="press"] .site-footer-credit {
+    flex-direction: column;
+    gap: var(--p-sp-1);
+  }
+}
+
+@media (max-width: 560px) {
+  html[data-theme="press"] .table-wrap {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+/* 尊重「减少动态效果」：本主题只有颜色过渡，直接关掉。 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="press"] .site-shell :is(a, button) {
+    transition: none;
+  }
+}

@@ -1,0 +1,12 @@
+{# 统一头像渲染：兼容上传图片、预设 emoji 与首字母三种形态。
+   item 为空时显示 "?"（如荣誉榜空档）；传入 href 时渲染为 <a>，否则为 <span>。 #}
+{% macro render_avatar(item, cls='avatar', href=none, initial_class=false, vt_id=none) -%}
+  {%- set av = avatar_meta(item) if item else none -%}
+  {%- set tag = 'a' if href else 'span' -%}
+  <{{ tag }} class="{{ cls }}{% if initial_class and av and av.kind == 'initial' %} is-initial{% endif %}"{% if href %} href="{{ href }}"{% endif %}{% if vt_id is not none %} data-vt="avatar-{{ vt_id }}"{% endif %}{% if av and av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
+    {%- if av and av.kind == 'upload' -%}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">
+    {%- elif av and av.kind == 'preset' -%}{{ av.emoji }}
+    {%- elif av -%}{{ av.letter }}
+    {%- else -%}?{%- endif -%}
+  </{{ tag }}>
+{%- endmacro %}

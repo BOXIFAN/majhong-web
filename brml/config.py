@@ -19,8 +19,7 @@ ADMIN_PASSWORD_MIGRATION = "set-admin-password-2026-08-24"
 
 DEFAULT_MEETUP_VENUE = "UPC · 8 Gillingham Street, QLD 4102"
 
-# 活动详情与加入路径共用的运营信息（调研报告 P1-8：会费只藏在折叠公告里）。
-MEETUP_FEE_NOTE = "会员 $20 / 季 · 首次体验免费"
+# 活动详情与加入路径共用的运营信息。
 MEETUP_MAP_URL = "https://maps.google.com/?q=8+Gillingham+Street+QLD+4102"
 MEETUP_DEFAULT_TITLE = "周六例行对局 · 新手友好"
 
@@ -32,4 +31,4 @@ BOARD_MAX_REQUEST_BYTES = 26 * 1024 * 1024
 BOARD_STORAGE_BUDGET_MB = int(os.environ.get("BOARD_STORAGE_BUDGET_MB", "300"))
 
 # 网站版本；改版时同步更新即可（首页赛季条不再显示版本号，页脚统一展示）。
-SITE_VERSION = "v1.8.1"
+SITE_VERSION = "v1.9.0"

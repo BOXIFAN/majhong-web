@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from brml.db import execute, query_all, query_one
+from brml.match_service import list_seasons
 from brml.timeutils import now
 
 
@@ -131,7 +132,7 @@ def get_all_time_high() -> int | None:
 
 def get_season_rows() -> list[dict]:
     """按开始日期倒序返回所有赛季，供荣誉墙与后台共用。"""
-    return [dict(row) for row in query_all("select * from seasons order by start_date desc, id desc")]
+    return [dict(row) for row in list_seasons()]
 
 
 def get_honours_admin_rows() -> list[dict]:

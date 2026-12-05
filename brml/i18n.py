@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from flask import request, session
+from flask import has_request_context, request, session
 
 SUPPORTED_LOCALES = ("zh", "en")
 
@@ -24,6 +24,9 @@ ROLES = ROLE_LABELS["zh"]
 TRANSLATIONS = {
     "zh": {
         "language.switch": "切换语言",
+        "theme.switch": "切换主题",
+        "theme.name_default": "薄荷",
+        "theme.name_press": "印刷",
         "nav.home": "首页",
         "nav.leaderboard": "排行榜",
         "nav.matches": "最近对局",
@@ -621,6 +624,9 @@ TRANSLATIONS = {
     },
     "en": {
         "language.switch": "Switch language",
+        "theme.switch": "Switch theme",
+        "theme.name_default": "Mint",
+        "theme.name_press": "Press",
         "nav.home": "Home",
         "nav.leaderboard": "Leaderboard",
         "nav.matches": "Recent Matches",
@@ -1231,6 +1237,8 @@ except Exception:  # pragma: no cover
 
 def get_locale() -> str:
     """优先使用会话语言，其次协商浏览器语言，最后回退到中文。"""
+    if not has_request_context():
+        return "zh"
     selected = session.get("locale")
     if selected in SUPPORTED_LOCALES:
         return selected

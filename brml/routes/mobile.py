@@ -18,15 +18,26 @@ from flask import (
 )
 
 from brml.analytics import build_finals_status, get_leaderboard
-from brml.avatars import AVATARS, is_valid_avatar_key, save_uploaded_avatar
+from brml.avatars import (
+    AVATARS,
+    flash_avatar_upload_result,
+    save_uploaded_avatar,
+    update_preset_avatar,
+)
 from brml.auth import login_required, role_required
-from brml.db import execute, query_all, query_one
+from brml.db import query_all, query_one
 from brml.i18n import get_locale, translate
-from brml.match_service import create_match_from_form, current_season, match_type_label
+from brml.match_service import (
+    create_match_from_form,
+    current_season,
+    fetch_match_entries_map,
+    match_type_label,
+)
 from brml.meetup_service import auto_archive_expired_meetups, meetup_status, signup_member
+from brml.preferences import get_title_visibility_map
 from brml.rules import FIELD_LABELS, normalize_rules
-from brml.scoring import calculate_placements, get_uma_points
-from brml.timeutils import brisbane_local_now, current_match_time
+from brml.scoring import calculate_score_breakdown
+from brml.timeutils import WEEKDAY_LABELS, brisbane_local_now, current_match_time
 from brml.titles import get_season_title_map
 
 # 录入比赛需要裁判及以上权限；与现有 Web 端保持一致。
@@ -50,12 +61,10 @@ RULE_KEYS = (
     "uma_4th",
 )
 
-WEEKDAYS_ZH = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-WEEKDAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-MONTHS_EN = [
+MONTHS_EN = (
     "Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-]
+)
 
 
 def _format_when(value: str) -> dict:
@@ -66,14 +75,14 @@ def _format_when(value: str) -> dict:
         return {"weekday": "", "date_label": value or "", "time_label": ""}
     if get_locale() == "zh":
         return {
-            "weekday": WEEKDAYS_ZH[parsed.weekday()],
+            "weekday": WEEKDAY_LABELS["zh"][parsed.weekday()],
             "date_label": f"{parsed.month}月{parsed.day}日",
             "time_label": parsed.strftime("%H:%M"),
             "day_label": f"{parsed.day}",
             "month_label": f"{parsed.month}月",
         }
     return {
-        "weekday": WEEKDAYS_EN[parsed.weekday()],
+        "weekday": WEEKDAY_LABELS["en"][parsed.weekday()],
         "date_label": f"{MONTHS_EN[parsed.month - 1]} {parsed.day}",
         "time_label": parsed.strftime("%H:%M"),
         "day_label": f"{parsed.day}",
@@ -95,21 +104,7 @@ def _recent_matches(season_id: int, limit: int = 12) -> list[dict]:
     )
     if not matches:
         return []
-    match_ids = [row["id"] for row in matches]
-    placeholders = ",".join("?" for _ in match_ids)
-    entry_rows = query_all(
-        f"""
-        select me.match_id, me.user_id, me.final_score, me.placement, me.rank_points,
-               me.penalty_points, me.seat, u.display_name
-        from match_entries me join users u on u.id = me.user_id
-        where me.match_id in ({placeholders})
-        order by me.placement asc, me.final_score desc
-        """,
-        tuple(match_ids),
-    )
-    grouped: dict[int, list[dict]] = {}
-    for entry in entry_rows:
-        grouped.setdefault(entry["match_id"], []).append(dict(entry))
+    grouped = fetch_match_entries_map([row["id"] for row in matches])
 
     viewer_id = g.user["id"] if g.user else None
     items = []
@@ -177,24 +172,13 @@ def _match_details(matches: list[dict], rules: dict | None) -> dict:
         penalties.setdefault((row["match_id"], row["user_id"]), []).append(dict(row))
 
     points_rules = (rules or {}).get("points") or {}
-    return_points = int(
-        points_rules.get("return_points", points_rules.get("default_starting_points", 30000))
-    )
-
     details: dict[str, dict] = {}
     for match in matches:
         entries = match["entries"]
         scores = [entry["final_score"] for entry in entries]
-        placements = calculate_placements(scores)
-        uma = get_uma_points(scores, return_points, points_rules) if points_rules else {}
-        sorted_scores = sorted(scores, reverse=True)
+        return_points, breakdown = calculate_score_breakdown(scores, points_rules)
         detail_entries = []
-        for entry, placement in zip(entries, placements):
-            tied = [index + 1 for index, value in enumerate(sorted_scores) if value == entry["final_score"]]
-            uma_points = (
-                sum(uma.get(place, 0) for place in tied) / len(tied) if uma and tied else 0
-            )
-            base_points = (entry["final_score"] - return_points) / 1000
+        for entry, (placement, base_points, uma_points) in zip(entries, breakdown):
             entry_penalties = penalties.get((match["id"], entry["user_id"]), [])
             detail_entries.append(
                 {
@@ -229,7 +213,6 @@ def _match_details(matches: list[dict], rules: dict | None) -> dict:
 
 def _next_meetup(user_id: int | None) -> dict | None:
     """返回最近一场未归档、尚未开始的活动，并附带当前用户的报名状态。"""
-    auto_archive_expired_meetups()
     meetup = query_one(
         """
         select m.*, count(ms.id) as attendee_count
@@ -260,7 +243,6 @@ def _next_meetup(user_id: int | None) -> dict | None:
 
 def _meetups(user_id: int | None, past_limit: int = 6) -> dict:
     """返回即将开始与最近结束的活动，供报名页使用。"""
-    auto_archive_expired_meetups()
     rows = query_all(
         """
         select m.*, count(ms.id) as attendee_count
@@ -348,13 +330,20 @@ def _shell_context(*, entry_errors=None, form_values=None) -> dict:
     user = g.user
     season = current_season()
     rows = get_leaderboard(season["id"]) if season else []
-    titles = get_season_title_map(season["id"]) if season else {}
+    raw_titles = get_season_title_map(season["id"]) if season else {}
+    visibility_map = get_title_visibility_map(list(raw_titles.keys()))
+    titles = {
+        uid: entry
+        for uid, entry in raw_titles.items()
+        if visibility_map.get(uid, "all") == "all"
+    }
     rank_of = {row["user_id"]: index for index, row in enumerate(rows, start=1)}
     my_row = next((row for row in rows if user and row["user_id"] == user["id"]), None)
     finals = build_finals_status(season, rows, user) if season else None
     rules = normalize_rules(json.loads(season["rules_json"])) if season else None
     start_total = int(rules["points"]["default_starting_points"]) * 4 if rules else 100000
     recent_matches = _recent_matches(season["id"]) if season else []
+    auto_archive_expired_meetups()
 
     return {
         "season": season,
@@ -439,29 +428,14 @@ def register_routes(app) -> None:
     @login_required
     def mobile_avatar_update():
         """预设头像切换：与网页端写同一列，但停留在 App 内。"""
-        avatar = request.form.get("avatar", "").strip()
-        if avatar and not is_valid_avatar_key(avatar):
-            flash(translate("flash.avatar_invalid"), "error")
-        else:
-            execute(
-                "update users set avatar = ?, avatar_upload = null where id = ?",
-                (avatar or None, g.user["id"]),
-            )
-            flash(translate("flash.avatar_updated"), "success")
+        update_preset_avatar(g.user["id"], request.form.get("avatar", ""))
         return app_redirect("avatar")
 
     @app.route("/app/avatar/upload", methods=("POST",))
     @login_required
     def mobile_avatar_upload():
         result = save_uploaded_avatar(g.user["id"], request.files.get("avatar_file"))
-        if result == "missing":
-            flash(translate("flash.avatar_missing"), "error")
-        elif result == "type_invalid":
-            flash(translate("flash.avatar_type_invalid"), "error")
-        elif result == "invalid":
-            flash(translate("flash.avatar_invalid"), "error")
-        else:
-            flash(translate("flash.avatar_updated"), "success")
+        flash_avatar_upload_result(result)
         return app_redirect("avatar")
 
     @app.route("/app/manifest.webmanifest")

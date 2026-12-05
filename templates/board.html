@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_avatar.html" import render_avatar with context %}
 {% block title %}{{ t('board.title') }} · Brisbane Riichi{% endblock %}
 {% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/70-board.css') }}">{% endblock %}
 {% macro like_aria(count) %}{{ t('board2.like_aria_one') if count == 1 else t('board2.like_aria', count=count) }}{% endmacro %}
@@ -47,19 +48,10 @@
   {% if posts %}
     <div class="board-grid">
       {% for post in posts %}
-        {% set av = avatar_meta(post) %}
         <article class="board-card" id="post-{{ post.id }}">
           <header class="board-card-head">
             <a class="board-author" href="{{ url_for('player_profile', user_id=post.user_id) }}">
-              <span class="board-avatar"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
-                {%- if av.kind == 'upload' -%}
-                  <img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">
-                {%- elif av.kind == 'preset' -%}
-                  {{ av.emoji }}
-                {%- else -%}
-                  {{ av.letter }}
-                {%- endif -%}
-              </span>
+              {{ render_avatar(post, cls='board-avatar') }}
               <span class="board-author-meta">
                 <strong>{{ post.display_name }}</strong>
                 <small title="{{ post.created_label }}">{{ post.created_short }}</small>
@@ -71,7 +63,7 @@
                   <a class="board-tool is-edit" href="{{ url_for('board_post_edit', post_id=post.id) }}">{{ t('board.edit') }}</a>
                 {% endif %}
                 <form method="post" action="{{ url_for('board_post_delete', post_id=post.id) }}"
-                      onsubmit="return confirm({{ t('board.delete_confirm')|tojson }});">
+                      data-confirm="{{ t('board.delete_confirm') }}">
                   <button class="board-tool is-danger" type="submit">{{ t('board.delete') }}</button>
                 </form>
               </div>
@@ -129,23 +121,14 @@
           {% if post.preview_comments %}
             <ul class="board-comments">
               {% for comment in post.preview_comments %}
-                {% set cav = avatar_meta(comment) %}
                 <li>
-                  <span class="board-comment-avatar"{% if cav.kind == 'preset' %} style="background: {{ cav.bg }}"{% endif %}>
-                    {%- if cav.kind == 'upload' -%}
-                      <img src="{{ url_for('avatar_file', filename=cav.src) }}" alt="" loading="lazy">
-                    {%- elif cav.kind == 'preset' -%}
-                      {{ cav.emoji }}
-                    {%- else -%}
-                      {{ cav.letter }}
-                    {%- endif -%}
-                  </span>
+                  {{ render_avatar(comment, cls='board-comment-avatar') }}
                   <span class="board-comment-body">
                     <strong>{{ comment.display_name }}</strong>{{ comment.content }}
                   </span>
                   {% if current_user and (current_user.id == comment.user_id or current_user.role == 'super_admin') %}
                     <form method="post" action="{{ url_for('board_comment_delete', comment_id=comment.id) }}"
-                          onsubmit="return confirm({{ t('board.comment_delete_confirm')|tojson }});">
+                          data-confirm="{{ t('board.comment_delete_confirm') }}">
                       <button class="board-comment-delete" type="submit" aria-label="{{ t('board.comment_delete') }}">×</button>
                     </form>
                   {% endif %}

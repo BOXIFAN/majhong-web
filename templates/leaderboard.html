@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_title_badge.html" import title_badge %}
+{% from "_avatar.html" import render_avatar with context %}
 {% block title %}{{ t('nav.leaderboard') }} · Brisbane Riichi{% endblock %}
 {% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/20-leaderboard.css') }}">{% endblock %}
 {% block content %}
@@ -62,9 +63,9 @@
       {% if finals_status.logged_in %}
         <div class="lb-finals-state">
           <p class="lb-finals-cup">{{ finals_status.cup_status }}</p>
-          {% if finals_status.championship_gap is not none and finals_status.yakitori_gap is not none and finals_status.championship_gap > 0 %}
+          {% if finals_status.championship_gap is not none and finals_status.yakitori_gap is not none and finals_status.rank and finals_status.championship_gap > 0 %}
             <p class="lb-finals-note">{{ t('finals.gap_both', championship=finals_status.championship_gap, yakitori=finals_status.yakitori_gap) }}</p>
-          {% elif finals_status.championship_gap is not none and finals_status.yakitori_gap is not none and finals_status.yakitori_gap > 0 %}
+          {% elif finals_status.championship_gap is not none and finals_status.yakitori_gap is not none and finals_status.rank and finals_status.yakitori_gap > 0 %}
             <p class="lb-finals-note">{{ t('finals.gap_yakitori', championship=finals_status.championship_gap, yakitori=finals_status.yakitori_gap) }}</p>
           {% elif finals_status.rank %}
             <p class="lb-finals-note">{{ t('finals.rank_points', rank=finals_status.rank, points=finals_status.points) }}</p>
@@ -130,10 +131,7 @@
                 <td role="cell" class="lb-player">
                   <a class="rank-player" href="{{ url_for('player_profile', user_id=row.user_id) }}">
                     <span class="rank-identity">
-                      {% set av = avatar_meta(row) %}
-                      <span class="rank-avatar{% if av.kind == 'initial' %} is-initial{% endif %}" data-vt="avatar-{{ row.user_id }}"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>
-                        {%- if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{%- elif av.kind == 'preset' %}{{ av.emoji }}{%- else %}{{ av.letter }}{%- endif %}
-                      </span>
+                      {{ render_avatar(row, cls='rank-avatar', initial_class=true, vt_id=row.user_id) }}
                       <span class="rank-name">{{ row.display_name }}</span>
                     </span>
                     {{ title_badge(titles.get(row.user_id)) }}

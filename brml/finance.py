@@ -20,6 +20,32 @@ EXPENSE_COLORS = {
     "other": "#9a3412",
 }
 
+# 印刷主题（press）的分类色：收入用墨黑 / 朱红 / 暖灰，支出用朱红阶，
+# 避免纸底上出现薄荷绿。扇形图颜色由模板内联输出，所以必须在服务端按主题取色。
+PRESS_INCOME_COLORS = {
+    "membership": "#16130f",
+    "event": "#c23a16",
+    "sponsorship": "#6b6253",
+    "other": "#a89f8c",
+}
+PRESS_EXPENSE_COLORS = {
+    "venue": "#c23a16",
+    "prize": "#8f2a10",
+    "equipment": "#d9774a",
+    "food": "#b4542f",
+    "other": "#5c2410",
+}
+FALLBACK_COLORS = {"default": "#94a3b8", "press": "#a89f8c"}
+
+
+def _palette(kind: str, theme: str) -> tuple[dict[str, str], str]:
+    """返回 (分类色表, 未知分类的兜底色)。主题未知时按默认主题处理。"""
+    if theme == "press":
+        colors = PRESS_INCOME_COLORS if kind == "income" else PRESS_EXPENSE_COLORS
+        return colors, FALLBACK_COLORS["press"]
+    colors = INCOME_COLORS if kind == "income" else EXPENSE_COLORS
+    return colors, FALLBACK_COLORS["default"]
+
 
 def fetch_transactions(limit: int | None = None) -> list:
     """返回未删除的收支记录，按发生时间倒序。"""
@@ -60,7 +86,7 @@ def _ratio(part: float, whole: float):
     return (part / whole * 100.0) if whole else None
 
 
-def _pie_gradient(rows: list, colors: dict[str, str]) -> tuple[str | None, float]:
+def _pie_gradient(rows: list, colors: dict[str, str], fallback: str = "#94a3b8") -> tuple[str | None, float]:
     """由分类金额生成 conic-gradient 字符串与结束百分比。"""
     total = sum(float(row["amount"]) for row in rows)
     if total <= 0:
@@ -68,13 +94,14 @@ def _pie_gradient(rows: list, colors: dict[str, str]) -> tuple[str | None, float
     stops: list[str] = []
     acc = 0.0
     for row in rows:
-        color = colors.get(row["category"], "#94a3b8")
+        color = colors.get(row["category"], fallback)
+        start = acc
         acc += float(row["amount"]) / total * 100.0
-        stops.append(f"{color} {acc - float(row['amount']) / total * 100.0:.3f}% {acc:.3f}%")
+        stops.append(f"{color} {start:.3f}% {acc:.3f}%")
     return "conic-gradient(" + ", ".join(stops) + ")", acc
 
 
-def breakdown(kind: str) -> dict:
+def breakdown(kind: str, theme: str = "default") -> dict:
     """返回指定方向（income/expense）的分类统计与扇形图数据。"""
     rows = query_all(
         """
@@ -87,8 +114,8 @@ def breakdown(kind: str) -> dict:
         (kind,),
     )
     total = sum(float(row["amount"]) for row in rows)
-    colors = INCOME_COLORS if kind == "income" else EXPENSE_COLORS
-    gradient, _ = _pie_gradient(rows, colors)
+    colors, fallback = _palette(kind, theme)
+    gradient, _ = _pie_gradient(rows, colors, fallback)
     categories = []
     for row in rows:
         amount = float(row["amount"])
@@ -98,9 +125,9 @@ def breakdown(kind: str) -> dict:
                 "category": row["category"],
                 "amount": amount,
                 "records": row["records"],
-                "color": colors.get(row["category"], "#94a3b8"),
+                "color": colors.get(row["category"], fallback),
                 "pct": pct,
-                "pct_label": f"{pct:.1f}%".rstrip("0").rstrip(".") + "%" if pct is not None else "0%",
+                "pct_label": f"{pct:.1f}".rstrip("0").rstrip(".") + "%" if pct is not None else "0%",
             }
         )
     return {"total": total, "gradient": gradient, "categories": categories}
@@ -134,12 +161,12 @@ def member_income_stats() -> list:
     return result
 
 
-def summary() -> dict:
+def summary(theme: str = "default") -> dict:
     """一次性汇总页面所需数据：总额、净结余、占比、分类与扇形图。"""
     total = totals()
     expense_ratio = _ratio(total["expense_total"], total["income_total"])
-    income = breakdown("income")
-    expense = breakdown("expense")
+    income = breakdown("income", theme)
+    expense = breakdown("expense", theme)
     return {
         "income_total": total["income_total"],
         "expense_total": total["expense_total"],

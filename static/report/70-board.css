@@ -946,16 +946,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .board-page *,
-  .board-page *::before,
-  .board-page *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 
 /* --------------------------------------------------------------------------
    评审修复（P1-5）：保留期从图片下方移到 meta 行

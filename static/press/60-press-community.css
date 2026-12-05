@@ -1,0 +1,2013 @@
+/* ==========================================================================
+   02 赛场印刷 / Tournament Press — 活动 / 赛季规则 / 荣誉墙 / 留言板 / 关于 / 公告
+   --------------------------------------------------------------------------
+   归属：子智能体 B（press-pages）
+   覆盖范围：
+     1. 活动报名（meetups.html / meetup_detail.html / meetup_form.html）
+     2. 赛季与规则（seasons.html / season_detail.html）
+     3. 荣誉墙（honours.html）
+     4. 留言板（board.html / board_detail.html / board_form.html）
+     5. 关于（about.html）
+     6. 公告详情（announcement_detail.html）
+     （/style-match 复用 .auth-page，样式在 50-press-account.css）
+   规则：
+     1. 所有选择器以 html[data-theme="press"] 开头，默认主题零影响；
+     2. 在 static/style.css 与 static/report/*.css 之后加载，靠层叠顺序覆盖；
+     3. 只用 --p-* token，不重定义 --p-* / --r-*；
+     4. 按钮 / 表单 / .panel / .r-status / .r-empty / .page-head 由
+        10-press-shell.css 负责；这里只做各页专属结构与排版。
+   ========================================================================== */
+
+/* ==========================================================================
+   一、活动报名
+   ========================================================================== */
+
+html[data-theme="press"] .meetup-page,
+html[data-theme="press"] .meetup-detail,
+html[data-theme="press"] .meetup-form-page {
+  --meetup-ink: var(--p-ink);
+}
+
+/* 1.1 页头：标题 + 导语 + 节奏提示条 */
+html[data-theme="press"] .meetup-page-head h1,
+html[data-theme="press"] .meetup-detail > h1,
+html[data-theme="press"] .meetup-form-head h1 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="press"] .meetup-page-lead,
+html[data-theme="press"] .meetup-form-hint {
+  max-width: 62ch;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-base);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .meetup-rhythm {
+  min-height: 0;
+  margin: var(--p-sp-3) 0 var(--p-sp-5);
+  padding: var(--p-sp-3) var(--p-sp-4);
+  border: 0;
+  border-left: 4px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  box-shadow: none;
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.06em;
+}
+
+/* 1.2 场次清单：日期 / 标题 / 场地 / 状态 / 操作，细线分行 */
+html[data-theme="press"] .meetup-section {
+  margin-top: var(--p-sp-5);
+  padding-top: var(--p-sp-3);
+  border-top: 2px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .meetup-section > h2,
+html[data-theme="press"] .meetup-section-head h2 {
+  margin: 0 0 var(--p-sp-3);
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .meetup-list {
+  border-top: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .meetup-row {
+  border-radius: var(--p-radius);
+  border-bottom: 1px solid var(--p-rule);
+  background: transparent;
+}
+
+html[data-theme="press"] .meetup-row:hover {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .meetup-row.is-archived {
+  background: transparent;
+}
+
+html[data-theme="press"] .meetup-row.is-archived:hover {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .meetup-row-date time {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+html[data-theme="press"] .meetup-row-date small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .meetup-row-title {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .meetup-row-title:hover {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .meetup-row.is-archived .meetup-row-title {
+  color: var(--p-ink-55);
+}
+
+html[data-theme="press"] .meetup-row-meta {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .meetup-row-meta > span + span::before {
+  color: var(--p-ink-38);
+}
+
+html[data-theme="press"] .meetup-row-venue,
+html[data-theme="press"] .meetup-row-venue-short {
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 状态：墨框小标签（已结束 / 报名中 / 已截止） */
+html[data-theme="press"] .meetup-status-badge,
+html[data-theme="press"] .meetup-row-status {
+  padding: 2px var(--p-sp-2);
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .meetup-status-badge.status-open,
+html[data-theme="press"] .meetup-row-status.status-open {
+  border-color: var(--p-red);
+  background: var(--p-red);
+  color: var(--p-red-ink);
+}
+
+html[data-theme="press"] .meetup-status-badge.status-closed,
+html[data-theme="press"] .meetup-status-badge.status-archived {
+  border-color: var(--p-rule);
+  color: var(--p-ink-55);
+}
+
+html[data-theme="press"] .meetup-cta {
+  min-height: 44px;
+  border-radius: var(--p-radius);
+  font-size: var(--p-fs-sm);
+  letter-spacing: 0.06em;
+}
+
+/* 1.3 空态 / 存档 */
+html[data-theme="press"] .meetup-empty,
+html[data-theme="press"] .meetup-archive-empty {
+  padding: var(--p-sp-5) var(--p-sp-4);
+  border: 1px dashed var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .meetup-empty-contact,
+html[data-theme="press"] .meetup-empty-actions {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .meetup-archive {
+  margin-top: var(--p-sp-5);
+  padding-top: var(--p-sp-3);
+  border-top: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .meetup-pagination {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .meetup-pagination-pages strong {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+/* 1.4 活动详情：状态条 / 事实格 / 签到名单 */
+html[data-theme="press"] .meetup-status-bar {
+  border: 1px solid var(--p-ink);
+  border-left: 4px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .meetup-status-bar.is-closed,
+html[data-theme="press"] .meetup-status-bar.is-archived {
+  border-left-color: var(--p-rule);
+}
+
+/* 归档徽标（全站通用：活动详情状态条 / 赛季 / 荣誉墙 / 排行榜 / 首页）
+   10-press-shell.css 给的是「虚线框 + --p-ink-55 字 + 透明底」，落在墨底状态条上
+   底色与文字都是墨 #16130f，实测对比度 1.00:1，「已结束」三个字完全不可见。
+   改成「纸底 + 墨字 + 朱红描边」：在纸面与墨底状态条上都可读，
+   并与「进行中」的墨底纸白字块区分开。 */
+html[data-theme="press"] .r-status.is-archived {
+  border: 1px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .meetup-status-text {
+  color: var(--p-paper);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .meetup-status-sep {
+  /* 墨底上的朱红分隔点只有 3.45:1；分隔点是 aria-hidden 的纯装饰，
+     改用墨底反白档的次级色后与两侧纸白文字同一色系。 */
+  color: var(--p-paper-55);
+}
+
+html[data-theme="press"] .meetup-signed {
+  color: var(--p-red-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .meetup-detail-grid {
+  gap: var(--p-sp-4);
+}
+
+html[data-theme="press"] .meetup-panel {
+  padding: var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .meetup-panel > h2,
+html[data-theme="press"] .meetup-panel-head h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .meetup-facts > div,
+html[data-theme="press"] .meetup-fact {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .meetup-fact dt {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .meetup-fact dd {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .meetup-fact-note,
+html[data-theme="press"] .meetup-note p,
+html[data-theme="press"] .meetup-first-time ul {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .meetup-note h3 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .meetup-attendee-row {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .meetup-attendee {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .meetup-attendee b {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .meetup-arrival-chip {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .meetup-arrival-option span {
+  min-height: 44px;
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper);
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .meetup-arrival-option input:checked + span {
+  border-color: var(--p-ink);
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+html[data-theme="press"] .meetup-signup-copy h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .meetup-signup-copy p {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .meetup-back {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .meetup-admin > h2,
+html[data-theme="press"] .meetup-admin-members h3 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .meetup-form label small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* ==========================================================================
+   二、赛季与规则
+   ========================================================================== */
+
+/* 2.1 规则页头（详情页） */
+html[data-theme="press"] .rules-page {
+  --rules-ink: var(--p-ink);
+}
+
+html[data-theme="press"] .rules-hero {
+  padding: var(--p-sp-4) 0 var(--p-sp-3);
+  border-bottom: 3px solid var(--p-rule-strong);
+  background: transparent;
+}
+
+html[data-theme="press"] .rules-hero__title {
+  margin: var(--p-sp-2) 0 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="press"] .rules-hero__intro {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-base);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .rules-hero__lead {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .rules-hero__meta {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .rules-hero__meta strong {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .rules-hero__sep {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .rules-hero__back a {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .rules-hero__back a:hover {
+  color: var(--p-red);
+}
+
+/* 2.2 关键参数条：四格，墨线分隔，等宽数字 */
+html[data-theme="press"] .rules-keyfacts {
+  border: 1px solid var(--p-rule-strong);
+  border-top: 3px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .rules-keyfacts > div + div {
+  border-left: 1px solid var(--p-rule);
+}
+
+@media (max-width: 560px) {
+  html[data-theme="press"] .rules-keyfacts > div:nth-child(odd) {
+    border-left: 0;
+  }
+}
+
+html[data-theme="press"] .rules-keyfacts dt {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .rules-keyfacts dd {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme="press"] .rules-hero__unit {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 2.3 正文 + 右侧目录 */
+html[data-theme="press"] .rules-page .rules-layout {
+  gap: var(--p-sp-5);
+}
+
+html[data-theme="press"] .rules-page .rules-document {
+  padding: var(--p-sp-5);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .rules-side {
+  gap: var(--p-sp-3);
+}
+
+html[data-theme="press"] .rules-toc {
+  padding: var(--p-sp-3);
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: transparent;
+}
+
+html[data-theme="press"] .rules-toc__title {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .rules-toc__items {
+  border-top: 1px solid var(--p-rule);
+}
+
+/* 目录项：默认主题是 8px 圆角 + 悬停/当前项的薄荷绿底
+   （rgba(15,118,110,0.055) 与 linear-gradient(…0.11 → 0.03)），
+   press 只覆盖了 color / box-shadow，背景仍漏出 #dfe3d6 / #e9e7da。
+   这里补齐 background / border-radius / font-weight / 左右内边距：
+   左右内边距缺失会让相邻两项粘成「基础分数02 宝牌规则03」。 */
+html[data-theme="press"] .rules-toc a {
+  gap: var(--p-sp-3);
+  padding: var(--p-sp-2) var(--p-sp-3);
+  border-bottom: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .rules-toc a:hover {
+  background: var(--p-paper-3);
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .rules-toc a.is-active {
+  background: var(--p-red-soft);
+  color: var(--p-ink);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--p-red);
+}
+
+html[data-theme="press"] .rules-toc__num {
+  flex: 0 0 auto;
+  color: var(--p-ink-38);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .rules-toc a.is-active .rules-toc__num {
+  color: var(--p-red);
+}
+
+/* 2.4 章节：编号 + 宋体小标题 + 参数格 */
+html[data-theme="press"] .rules-section {
+  padding-top: var(--p-sp-4);
+  border-top: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .rules-section__num {
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .rules-section__title {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .rules-section__count {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .rules-params {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .rules-param {
+  border-bottom: 1px solid var(--p-rule);
+  background: transparent;
+}
+
+html[data-theme="press"] .rules-param__label {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .rules-param__primary,
+html[data-theme="press"] .rules-param__value {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .rules-param__secondary {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .rules-param__value.is-off {
+  color: var(--p-ink-38);
+}
+
+html[data-theme="press"] .rules-param__value.is-on {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .rules-penalties {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .rules-penalty {
+  border-bottom: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .rules-penalty__label {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .rules-penalty__value {
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .rules-penalty__detail,
+html[data-theme="press"] .rules-penalty__hint {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .rules-terms {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-xs);
+  line-height: 1.9;
+}
+
+/* 术语切换：默认主题在 ≤960px 是 r=999 的胶囊，press 改直角 + 1px 实线墨框 */
+html[data-theme="press"] .rules-terms-toggle {
+  min-height: 44px;
+  padding: var(--p-sp-2) var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .rules-terms-toggle[aria-pressed="true"] {
+  border-color: var(--p-red);
+  background: var(--p-red-soft);
+  color: var(--p-red-deep);
+}
+
+/* 2.5 规则总览：存档赛季清单 */
+html[data-theme="press"] .rules-archive {
+  border-top: 1px solid var(--p-rule-strong);
+  padding-top: var(--p-sp-3);
+}
+
+html[data-theme="press"] .rules-archive__head h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .rules-archive__count {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .rules-archive__list li + li {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .rules-archive__item {
+  border-radius: var(--p-radius);
+  background: transparent;
+}
+
+html[data-theme="press"] .rules-archive__item:hover {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .rules-archive__name {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .rules-archive__meta,
+html[data-theme="press"] .rules-archive__test {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .rules-archive__empty {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 2.6 赛季详情「删除赛季」危险区（_season_delete_form.html）
+   static/style.css 里是 14px 圆角 + 粉白渐变底 + 白色内阴影，press 未覆盖：
+   改成直角 + 1px 朱红实线，底色回到纸面，去掉白色内阴影。 */
+html[data-theme="press"] .danger-zone {
+  border: 1px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .danger-zone summary {
+  color: var(--p-red-deep);
+}
+
+html[data-theme="press"] .danger-zone-content {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .danger-zone-content p {
+  color: var(--p-ink-72);
+}
+
+/* ==========================================================================
+   三、荣誉墙
+   ========================================================================== */
+
+html[data-theme="press"] .honours-head {
+  align-items: flex-end;
+  gap: var(--p-sp-3) var(--p-sp-5);
+  padding-bottom: var(--p-sp-3);
+  border-bottom: 2px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .honours-head h1 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .honours-meta {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .honours-meta strong {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .honours-meta .sep {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .honours-season-form label {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .honours-season-control::after {
+  border-color: var(--p-ink);
+}
+
+html[data-theme="press"] #honours-season-select {
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] #honours-season-select:hover {
+  border-color: var(--p-red);
+}
+
+/* 记录卡：冠军卡 + 三个数据卡，全部纸底墨框 */
+html[data-theme="press"] .honours-record-grid {
+  gap: var(--p-sp-3);
+}
+
+html[data-theme="press"] .honours-record {
+  padding: var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .honours-card-head h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .honours-score strong {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme="press"] .honours-score span {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .honours-avatar {
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  /* 模板给预设头像写了内联背景色，表情符号在深色块上只有 1.03:1；
+     与排行榜一致压成纸底，需 !important 覆盖内联 style。 */
+  background: var(--p-paper-3) !important;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .honours-avatar img {
+  border-radius: var(--p-radius);
+}
+
+/* 统计格 / 表格里的头像字被默认主题压到 11px / 10px，press 统一到 12px */
+html[data-theme="press"] .honours-stat .honours-avatar,
+html[data-theme="press"] .honours-table-player .honours-avatar {
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .honours-player-copy strong {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .honours-player-copy small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .honours-diff {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .honours-diff b {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .honours-top-three {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .honours-top-item {
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .honours-top-item span {
+  color: var(--p-ink-38);
+  font-family: var(--p-mono);
+}
+
+html[data-theme="press"] .honours-top-item b {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .honours-top-item small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 奖杯：冠军 = 朱红方章，烧鸟 = 墨框纸底 */
+html[data-theme="press"] .honours-cup {
+  padding: var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .honours-cup.is-champion {
+  border-top: 3px solid var(--p-red);
+}
+
+html[data-theme="press"] .honours-cup.is-yakitori {
+  border-top: 3px solid var(--p-ink);
+}
+
+html[data-theme="press"] .honours-cup-kicker {
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.14em;
+}
+
+html[data-theme="press"] .honours-cup-title {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+/* 奖杯图标块：默认主题是 #fff 纯白底 + 10px 圆角，press 改纸底 + 1px 直角墨框。
+   svg 用 stroke 而不是 currentColor，下面补一条让上面的 color 真正生效，
+   否则图标描边仍是默认主题的 --r-gold。 */
+html[data-theme="press"] .honours-cup-icon {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .honours-cup-icon svg,
+html[data-theme="press"] .honours-cup.is-yakitori .honours-cup-icon svg {
+  stroke: currentColor;
+}
+
+html[data-theme="press"] .honours-cup.is-yakitori .honours-cup-icon {
+  color: var(--p-ink-55);
+}
+
+html[data-theme="press"] .honours-cup-foot {
+  border-top: 1px solid var(--p-rule);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .honours-cup-foot b {
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .honours-cup-empty {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 统计条 + 往届账本 */
+html[data-theme="press"] .honours-stats {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .honours-stat {
+  border-left: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .honours-stat .label {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .honours-stat strong {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .honours-stat p {
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-xs);
+  line-height: 1.7;
+}
+
+/* 第 4 格「排行榜 →」是通栏浅朱红链接块，印刷主题改成墨框小按钮 */
+html[data-theme="press"] .honours-stat-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--p-sp-4);
+  min-height: 44px;
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .honours-stat-link:hover,
+html[data-theme="press"] .honours-stat-link:focus-visible {
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+/* 冠军卡比右侧两枚奖杯矮时，把「前三」推到卡片底部，避免一块空纸 */
+html[data-theme="press"] .honours-record {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-theme="press"] .honours-record .honours-top-three {
+  margin-top: auto;
+}
+
+html[data-theme="press"] .honours-ledger {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .honours-ledger-head h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .honours-ledger th {
+  border-bottom: 1px solid var(--p-rule-strong);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .honours-ledger td {
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .honours-ledger tbody tr.is-current {
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .honours-ledger tbody tr.is-current:hover {
+  background: var(--p-red-soft);
+}
+
+html[data-theme="press"] .honours-season-cell strong {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .honours-season-cell small,
+html[data-theme="press"] .honours-table-player small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .honours-score-cell {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .honours-score-cell small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+}
+
+html[data-theme="press"] .honours-pending {
+  color: var(--p-ink-38);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .honours-empty {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* ==========================================================================
+   四、留言板
+   ========================================================================== */
+
+html[data-theme="press"] .board-head h1,
+html[data-theme="press"] .board-detail-head h1,
+html[data-theme="press"] .board-form-head h1 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="press"] .board-lede {
+  max-width: 62ch;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-base);
+  line-height: 1.8;
+}
+
+/* 规则折叠条 */
+html[data-theme="press"] .board-rules-details {
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .board-rules-summary {
+  min-height: 44px;
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .board-rules-list li {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .board-rules-list li::before {
+  background: var(--p-red);
+}
+
+/* 发布入口 / 登录提示条 */
+/* 默认主题是朱红渐变 + 薄荷柔光阴影；印刷主题压成墨底按钮 + 方角 */
+html[data-theme="press"] .board-publish {
+  min-height: 44px;
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  box-shadow: none;
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-sm);
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .board-publish:hover,
+html[data-theme="press"] .board-publish:focus-visible {
+  background: var(--p-red);
+  color: var(--p-red-ink);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .board-login-bar {
+  border: 1px solid var(--p-rule-strong);
+  border-left: 4px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+html[data-theme="press"] .board-login-bar p {
+  color: var(--p-paper);
+  font-size: var(--p-fs-sm);
+}
+
+/* 黑底提示条（.board-login-bar）里的链接：朱红在墨底上对比不足，改成纸色下划线 */
+html[data-theme="press"] .board-login-bar .board-login-bar-link,
+html[data-theme="press"] .board-login-bar .board-inline-login-link {
+  color: var(--p-red-ink);
+  border-bottom: 1px solid var(--p-red-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .board-login-bar .board-login-bar-link:hover,
+html[data-theme="press"] .board-login-bar .board-login-bar-link:focus-visible,
+html[data-theme="press"] .board-login-bar .board-inline-login-link:hover,
+html[data-theme="press"] .board-login-bar .board-inline-login-link:focus-visible {
+  background: var(--p-red-ink);
+  color: var(--p-ink);
+  border-bottom-color: transparent;
+}
+
+/* 纸底提示条（留言详情页「登录后可点赞、评论」）：链接用深朱红，
+   --p-red 在 --p-paper-3 上只有 4.21:1，--p-red-deep 为 6.64:1。 */
+html[data-theme="press"] .board-inline-login .board-inline-login-link {
+  color: var(--p-red-deep);
+  border-bottom: 1px solid var(--p-red-deep);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .board-inline-login .board-inline-login-link:hover,
+html[data-theme="press"] .board-inline-login .board-inline-login-link:focus-visible {
+  background: var(--p-red-deep);
+  color: var(--p-red-ink);
+  border-bottom-color: transparent;
+}
+
+/* 卡片流：纸底墨框，无圆角无阴影 */
+html[data-theme="press"] .board-grid {
+  gap: var(--p-sp-4);
+}
+
+html[data-theme="press"] .board-card {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .board-card:hover {
+  border-color: var(--p-ink);
+  box-shadow: 3px 3px 0 var(--p-ink);
+}
+
+html[data-theme="press"] .board-card-head {
+  border-bottom: 1px solid var(--p-rule);
+}
+
+/* 模板给预设头像写了内联背景色，表情符号在深色块上对比不足；压成纸底 */
+html[data-theme="press"] .board-avatar {
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3) !important;
+}
+
+html[data-theme="press"] .board-author-meta strong {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .board-author-meta small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .board-photo {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .board-photo img {
+  border-radius: var(--p-radius);
+}
+
+html[data-theme="press"] .board-retention-line {
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .board-retention-dot {
+  background: var(--p-red);
+}
+
+html[data-theme="press"] .board-caption {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .board-meta {
+  border-top: 1px solid var(--p-rule);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .board-meta-link,
+html[data-theme="press"] .board-meta-heart,
+html[data-theme="press"] .board-like {
+  min-height: 32px;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .board-meta-link:hover,
+html[data-theme="press"] .board-like:hover,
+html[data-theme="press"] .board-like.is-liked {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .board-meta-sep {
+  color: var(--p-ink-38);
+}
+
+html[data-theme="press"] .board-tool {
+  min-height: 32px;
+  border-radius: var(--p-radius);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 评论 */
+html[data-theme="press"] .board-comments li {
+  border-top: 1px solid var(--p-rule);
+}
+
+/* 同上：评论头像同样覆盖模板内联背景 */
+html[data-theme="press"] .board-comment-avatar {
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3) !important;
+}
+
+html[data-theme="press"] .board-comment-body {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .board-comment-body strong {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .board-comment-delete {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .board-comment-delete:hover {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .board-comment-head h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .board-comment-empty {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 详情页 / 表单 */
+html[data-theme="press"] .board-back {
+  min-height: 44px;
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .board-detail-byline {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .board-page--detail .board-card-detail {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .board-quota {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .board-quota.is-full {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .board-upload small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .board-preview {
+  border: 1px dashed var(--p-rule);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .board-preview-empty {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .board-empty .r-empty {
+  border: 0;
+  background: transparent;
+}
+
+html[data-theme="press"] .board-empty-rules {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .board-pagination {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 悬浮发布按钮：方形朱红印章（硬偏移墨影），不用圆形浮钮 */
+html[data-theme="press"] .board-fab {
+  min-width: 56px;
+  min-height: 56px;
+  border-radius: var(--p-radius);
+  background: var(--p-red);
+  color: var(--p-red-ink);
+  box-shadow: 4px 4px 0 var(--p-ink);
+}
+
+html[data-theme="press"] .board-fab:hover {
+  background: var(--p-red-deep);
+}
+
+@media (max-width: 760px) {
+  html[data-theme="press"] .board-fab {
+    min-width: 48px;
+    min-height: 48px;
+  }
+}
+
+/* ==========================================================================
+   五、关于
+   ========================================================================== */
+
+html[data-theme="press"] .about-page {
+  --about-ink: var(--p-ink);
+}
+
+html[data-theme="press"] .about-hero {
+  padding: var(--p-sp-4) 0 var(--p-sp-4);
+  border-bottom: 3px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .about-hero h1 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="press"] .about-hero-lead {
+  max-width: 60ch;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-base);
+  line-height: 1.85;
+}
+
+html[data-theme="press"] .about-hero-meta {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .about-doc {
+  padding: var(--p-sp-5);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .about-chapter {
+  border-top: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .about-chapter:first-child {
+  border-top: 0;
+}
+
+html[data-theme="press"] .about-chapter-num {
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .about-chapter-head h2,
+html[data-theme="press"] .about-feature-copy h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  /* 章节标题在约 180px 的左栏里，28px 会把「我们的社群价值观」拆成一个字一行，
+     20px 刚好整句放下，且仍明显大于正文。 */
+  font-size: var(--p-fs-lg);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="press"] .about-chapter-body > p,
+html[data-theme="press"] .about-feature-copy p,
+html[data-theme="press"] .about-plain-list li {
+  color: var(--p-ink-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  line-height: 1.95;
+}
+
+html[data-theme="press"] .about-feature-copy p.about-mini-head {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .about-inline-link {
+  color: var(--p-red-deep);
+  border-bottom: 1px solid var(--p-red);
+}
+
+html[data-theme="press"] .about-figure img {
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  filter: grayscale(0.15) contrast(1.02);
+}
+
+html[data-theme="press"] .about-figure figcaption {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .about-check-list li::before {
+  color: var(--p-red);
+}
+
+/* 三段价值 / 事实条 / 费用 */
+html[data-theme="press"] .about-values {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: transparent;
+}
+
+html[data-theme="press"] .about-value {
+  border-left: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .about-value h3 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .about-value p {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .about-facts {
+  border: 1px solid var(--p-rule-strong);
+  border-top: 3px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .about-fact {
+  border-left: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .about-fact strong {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .about-fact span {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .about-chapter-body > p.about-fee {
+  padding: var(--p-sp-2) var(--p-sp-3);
+  border: 1px solid var(--p-rule-strong);
+  border-left: 4px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .about-fee strong {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-2xl);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .about-fee span {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 加入我们的三步 */
+html[data-theme="press"] .about-join {
+  border-top: 3px solid var(--p-rule-strong);
+  border-bottom: 1px solid var(--p-rule);
+  background: transparent;
+}
+
+html[data-theme="press"] .about-kicker {
+  color: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .about-join h2 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 900;
+}
+
+html[data-theme="press"] .about-step {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .about-step-num {
+  color: var(--p-red-ink);
+  background: var(--p-red);
+  border-radius: var(--p-radius);
+  font-family: var(--p-mono);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .about-step h3 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .about-step p {
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+/* 团队 / 联系 / 页尾 CTA */
+html[data-theme="press"] .about-team-hint {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .about-person {
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .about-avatar {
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3);
+  color: var(--p-ink);
+  box-shadow: none;
+}
+
+/* 默认主题给 --2…--6 各写了一组彩色字（#34496b / #8a4636 / #4d5a2a / #6b4358），
+   底色已被上面压成 --p-paper-3，字色统一收敛到墨。
+   朱红档不用作字色：--p-red 在 --p-paper-3 上只有 4.20:1，14px 粗体需要 4.5:1。 */
+html[data-theme="press"] .about-avatar--2,
+html[data-theme="press"] .about-avatar--3,
+html[data-theme="press"] .about-avatar--4,
+html[data-theme="press"] .about-avatar--5,
+html[data-theme="press"] .about-avatar--6 {
+  background: var(--p-paper-3);
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .about-person-text strong {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .about-person-text small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .about-page .about-contact .contact-link {
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .about-page .about-contact .contact-link:hover,
+html[data-theme="press"] .about-page .about-contact .contact-link:focus-visible {
+  border-color: var(--p-red);
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .about-page .about-contact .contact-link-text strong {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .about-page .about-contact .contact-link-text small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .about-cta {
+  border: 0;
+  border-top: 3px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+  color: var(--p-paper);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .about-cta h2 {
+  color: var(--p-paper);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 900;
+}
+
+html[data-theme="press"] .about-cta-copy p,
+html[data-theme="press"] .about-cta-note {
+  color: var(--p-paper);
+  opacity: 0.78;
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .about-cta-secondary {
+  min-height: 44px;
+  border: 1px solid var(--p-paper);
+  border-radius: var(--p-radius);
+  color: var(--p-paper);
+}
+
+html[data-theme="press"] .about-cta-secondary:hover {
+  background: var(--p-paper);
+  color: var(--p-ink);
+}
+
+/* ==========================================================================
+   六、公告详情
+   ========================================================================== */
+
+html[data-theme="press"] .announcement-page .announcement-page-head {
+  padding-bottom: var(--p-sp-3);
+  border-bottom: 2px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .announcement-page .page-head h1 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .announcement-title-en {
+  margin: var(--p-sp-1) 0 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-cond);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .announcement-meta {
+  margin-top: var(--p-sp-2);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .announcement-back {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .announcement-detail {
+  padding: var(--p-sp-5);
+}
+
+html[data-theme="press"] .announcement-content {
+  color: var(--p-ink-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  line-height: 1.95;
+}
+
+html[data-theme="press"] .announcement-content h2,
+html[data-theme="press"] .announcement-content h3 {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+/* ==========================================================================
+   七、响应式：只调节奏，不重排（布局沿用各 report CSS 的断点）
+   ========================================================================== */
+
+@media (max-width: 1180px) {
+  html[data-theme="press"] .meetup-page-head h1,
+  html[data-theme="press"] .rules-hero__title,
+  html[data-theme="press"] .honours-head h1,
+  html[data-theme="press"] .board-head h1,
+  html[data-theme="press"] .about-hero h1,
+  html[data-theme="press"] .announcement-page .page-head h1 {
+    font-size: var(--p-fs-xl);
+    letter-spacing: 0.03em;
+  }
+
+  html[data-theme="press"] .rules-page .rules-document,
+  html[data-theme="press"] .about-doc,
+  html[data-theme="press"] .announcement-detail {
+    padding: var(--p-sp-4);
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="press"] .meetup-rhythm {
+    padding: var(--p-sp-2) var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .meetup-panel,
+  html[data-theme="press"] .honours-record,
+  html[data-theme="press"] .honours-cup {
+    padding: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .honours-head {
+    align-items: flex-start;
+  }
+
+  html[data-theme="press"] .honours-season-form {
+    width: 100%;
+  }
+
+  html[data-theme="press"] .honours-season-control {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  html[data-theme="press"] #honours-season-select {
+    width: 100%;
+  }
+
+  html[data-theme="press"] .rules-page .rules-document,
+  html[data-theme="press"] .about-doc,
+  html[data-theme="press"] .announcement-detail {
+    padding: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .about-chapter-body > p,
+  html[data-theme="press"] .about-feature-copy p,
+  html[data-theme="press"] .announcement-content {
+    font-size: var(--p-fs-sm);
+    line-height: 1.9;
+  }
+
+  html[data-theme="press"] .board-grid {
+    gap: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .board-card:hover {
+    box-shadow: none;
+  }
+
+  /* 荣誉墙元信息：flex 换行时独立的 .sep 会孤立在行尾（390 下「60 局 ·」/「12 位玩家」）。
+     把分隔点绑到后一段：隐藏独立 .sep，由后一段自带 ::before 前缀点，
+     点与文字同属一个盒，永远不会单独落在行尾。 */
+  html[data-theme="press"] .honours-meta .sep {
+    display: none;
+  }
+
+  html[data-theme="press"] .honours-meta > span:not(.sep):not(.r-status)::before {
+    content: "·";
+    margin-right: var(--p-sp-2);
+    color: var(--p-red);
+  }
+}
+
+/* 赛季规则目录：默认主题在 ≤960px 把 8 项横排成一条可滑动条，
+   390 下单项约 79px、合计 632px > 390，只露出前 4 项且第 4 项被硬切。
+   ≤560px 改成纵向列表（每项一行，8 条全部可读），并取消吸顶——
+   8 行 × 44px 会永久占掉小屏近一半高度；目录不再吸顶后，
+   章节的 scroll-margin-top 只需避让页头。 */
+@media (max-width: 560px) {
+  html[data-theme="press"] .rules-page {
+    --rules-anchor-offset: calc(var(--rules-sticky-top) + var(--p-sp-4));
+  }
+
+  html[data-theme="press"] .rules-toc {
+    position: static;
+    padding: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .rules-toc__items {
+    display: grid;
+    gap: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  html[data-theme="press"] .rules-toc__items li {
+    flex: initial;
+    scroll-snap-align: none;
+  }
+
+  html[data-theme="press"] .rules-toc a {
+    gap: var(--p-sp-3);
+    white-space: normal;
+  }
+}
+
+@media (max-width: 480px) {
+  html[data-theme="press"] .about-chapter-head h2,
+  html[data-theme="press"] .about-feature-copy h2,
+  html[data-theme="press"] .rules-section__title {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .rules-keyfacts dd {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .about-chapter-body > p.about-fee {
+  padding: var(--p-sp-2) var(--p-sp-3);
+  border: 1px solid var(--p-rule-strong);
+  border-left: 4px solid var(--p-red);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .about-fee strong {
+    font-size: var(--p-fs-xl);
+  }
+}

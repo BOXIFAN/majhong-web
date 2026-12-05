@@ -6,7 +6,7 @@ const PRECACHE = [
   "/app",
   "/static/app-pwa.css",
   "/static/app-pwa.js",
-  "/static/web_logo.jpg",
+  "/static/brml-logo-mint.svg",
   "/static/pwa/icon-192.png",
   "/static/pwa/icon-512.png",
   "/static/pwa/icon-maskable-512.png"

@@ -1,41 +1,110 @@
+{% from "_avatar.html" import render_avatar with context %}
 {% macro nav_item(endpoint_list, href, label) -%}
   <a href="{{ href }}"{% if request.endpoint in endpoint_list %} aria-current="page"{% endif %}>{{ label }}</a>
 {%- endmacro %}
 {% macro footer_link(href, label) -%}
   <a href="{{ href }}">{{ label }}</a>
 {%- endmacro %}
+{% macro brand_link(compact=false) -%}
+  <a class="brand{% if compact %} compact{% endif %}" href="{{ url_for('index') }}">
+    <span class="brand-mark logo-image"><img src="{{ url_for('static', filename=theme_logo) }}" alt=""></span>
+    <span>
+      <strong>Brisbane Riichi</strong>
+      <small>Mahjong League</small>
+    </span>
+  </a>
+{%- endmacro %}
+{% macro render_nav_links() -%}
+  <nav class="nav">
+    {{ nav_item(['index'], url_for('index'), t('nav.home')) }}
+    {% if current_user and current_user.role in ['super_admin', 'referee'] %}
+      {# 录入比赛是裁判/管理员的高频入口，放在首页之后、排行榜之前 #}
+      {{ nav_item(['match_new', 'match_edit'], url_for('match_new'), t('nav.match_entry')) }}
+    {% endif %}
+    {{ nav_item(['leaderboard', 'player_profile'], url_for('leaderboard'), t('nav.leaderboard')) }}
+    {{ nav_item(['honours', 'honours_admin'], url_for('honours'), t('nav.honours')) }}
+    {{ nav_item(['matches', 'match_detail'], url_for('matches'), t('nav.matches')) }}
+    {{ nav_item(['seasons', 'season_detail', 'season_new', 'season_edit'], url_for('seasons'), t('nav.rules')) }}
+    {{ nav_item(['meetups', 'meetup_detail'], url_for('meetups'), t('nav.meetups')) }}
+    {{ nav_item(['board', 'board_post_detail', 'board_new', 'board_post_edit'], url_for('board'), t('nav.board')) }}
+    {% if current_user %}
+      {% if current_user.role in ['super_admin', 'referee'] %}
+        {{ nav_item(['finance', 'finance_create', 'finance_edit'], url_for('finance'), t('nav.finance')) }}
+      {% endif %}
+      {% if current_user.role == 'super_admin' %}
+        {{ nav_item(['admin_users'], url_for('admin_users'), t('nav.admin')) }}
+        {{ nav_item(['announcements', 'announcement_edit'], url_for('announcements'), t('announcement.manage')) }}
+        {{ nav_item(['board_admin'], url_for('board_admin'), t('nav.board_admin')) }}
+      {% endif %}
+    {% endif %}
+    {{ nav_item(['about'], url_for('about'), t('nav.about')) }}
+  </nav>
+{%- endmacro %}
+{% macro language_switch() -%}
+  <div class="language-switch" aria-label="{{ t('language.switch') }}">
+    <a class="{{ 'active' if locale == 'zh' else '' }}" href="{{ url_for('set_language', locale='zh') }}">中</a>
+    <a class="{{ 'active' if locale == 'en' else '' }}" href="{{ url_for('set_language', locale='en') }}">EN</a>
+  </div>
+{%- endmacro %}
+{% macro render_account_block(compact=false, login_next=none) -%}
+  <div class="account-card{% if not compact %} desktop-account{% endif %}{% if not current_user %} guest-account{% endif %}">
+    {% if current_user %}
+      {{ render_avatar(current_user, cls='account-avatar account-profile-target', href=url_for('player_profile', user_id=current_user.id)) }}
+      <a class="account-meta account-profile-target" href="{{ url_for('player_profile', user_id=current_user.id) }}">
+        <strong>{{ current_user.display_name }}</strong>
+        <small>{{ roles[current_user.role] }}</small>
+      </a>
+      <div class="account-card-actions">
+        <a class="logout-button subtle" href="{{ url_for('account_settings') }}">{{ t('nav.settings') }}</a>
+        <a class="logout-button" href="{{ url_for('logout') }}">{{ t('auth.logout') }}</a>
+      </div>
+    {% else %}
+      <div class="account-meta">
+        <strong>{{ t('account.guest') }}</strong>
+        {% if compact %}
+          <small>{{ t('account.guest_mobile_hint') }}</small>
+        {% else %}
+          <small>{{ t('account.guest_desktop_hint') }} <a class="guest-join-link" href="{{ url_for('about') }}">{{ t('account.how_to_join') }}</a></small>
+        {% endif %}
+      </div>
+      <div class="account-actions">
+        <a class="logout-button" href="{{ url_for('login', next=login_next) }}">{{ t('auth.login') }}</a>
+        <a class="logout-button subtle" href="{{ url_for('register', next=login_next) }}">{{ t('auth.register') }}</a>
+      </div>
+    {% endif %}
+  </div>
+{%- endmacro %}
 <!doctype html>
-<html lang="{{ 'zh-CN' if locale == 'zh' else 'en' }}">
+<html lang="{{ 'zh-CN' if locale == 'zh' else 'en' }}" data-theme="{{ theme }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="{{ t('meta.description') }}">
-    <meta name="theme-color" content="#f4f6f2">
+    <meta name="theme-color" content="{{ theme_color }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Brisbane Riichi Mahjong League">
     <meta property="og:title" content="{{ self.title() }}">
     <meta property="og:description" content="{{ t('meta.description') }}">
     <meta property="og:image" content="{{ url_for('static', filename='web_logo.jpg', _external=True) }}">
     <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename=theme_logo, v=site_version) }}">
     <link rel="canonical" href="{{ request.url }}">
     <title>{% block title %}Brisbane Riichi{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='report/00-base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=site_version) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='report/00-base.css', v=site_version) }}">
     {% block report_css %}{% endblock %}
-    <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+    {# 主题样式分片必须最后加载：靠层叠顺序覆盖默认主题，不需要 !important。 #}
+    {% for sheet in theme_stylesheets %}
+    <link rel="stylesheet" href="{{ url_for('static', filename=sheet, v=site_version) }}">
+    {% endfor %}
+    <script defer src="{{ url_for('static', filename='app.js', v=site_version) }}"></script>
   </head>
   <body>
     {# 访客登录/注册按钮统一带回跳地址；在登录页/注册页本身不再嵌套 next，避免循环。 #}
     {% set login_next = none if request.endpoint in ['login', 'register', 'logout'] else (request.full_path if request.query_string else request.path) %}
     <div class="site-shell">
       <header class="mobile-topbar">
-        <a class="brand compact" href="{{ url_for('index') }}">
-          <span class="brand-mark logo-image"><img src="{{ url_for('static', filename='web_logo.jpg') }}" alt=""></span>
-          <span>
-            <strong>Brisbane Riichi</strong>
-            <small>Mahjong League</small>
-          </span>
-        </a>
+        {{ brand_link(compact=true) }}
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="{{ t('nav.open_menu') }}">
           <span></span>
           <span></span>
@@ -44,124 +113,22 @@
       </header>
       <div class="mobile-menu" id="mobile-menu" aria-label="{{ t('nav.open_menu') }}">
         <div class="mobile-menu-head">
-          <a class="brand compact" href="{{ url_for('index') }}">
-            <span class="brand-mark logo-image"><img src="{{ url_for('static', filename='web_logo.jpg') }}" alt=""></span>
-            <span>
-              <strong>Brisbane Riichi</strong>
-              <small>Mahjong League</small>
-            </span>
-          </a>
+          {{ brand_link(compact=true) }}
           <button class="menu-close" type="button" aria-label="{{ t('nav.close_menu') }}">
             <span aria-hidden="true">×</span>
           </button>
         </div>
-        <nav class="nav">
-          {{ nav_item(['index'], url_for('index'), t('nav.home')) }}
-          {% if current_user and current_user.role in ['super_admin', 'referee'] %}
-            {# 录入比赛是裁判/管理员的高频入口，放在首页之后、排行榜之前 #}
-            {{ nav_item(['match_new', 'match_edit'], url_for('match_new'), t('nav.match_entry')) }}
-          {% endif %}
-          {{ nav_item(['leaderboard', 'player_profile'], url_for('leaderboard'), t('nav.leaderboard')) }}
-          {{ nav_item(['honours', 'honours_admin'], url_for('honours'), t('nav.honours')) }}
-          {{ nav_item(['matches', 'match_detail'], url_for('matches'), t('nav.matches')) }}
-          {{ nav_item(['seasons', 'season_detail', 'season_new', 'season_edit'], url_for('seasons'), t('nav.rules')) }}
-          {{ nav_item(['meetups', 'meetup_detail'], url_for('meetups'), t('nav.meetups')) }}
-          {{ nav_item(['board', 'board_post_detail', 'board_new', 'board_post_edit'], url_for('board'), t('nav.board')) }}
-          {% if current_user %}
-            {% if current_user.role in ['super_admin', 'referee'] %}
-              {{ nav_item(['finance', 'finance_create', 'finance_edit'], url_for('finance'), t('nav.finance')) }}
-            {% endif %}
-            {% if current_user.role == 'super_admin' %}
-              {{ nav_item(['admin_users'], url_for('admin_users'), t('nav.admin')) }}
-              {{ nav_item(['announcements', 'announcement_edit'], url_for('announcements'), t('announcement.manage')) }}
-              {{ nav_item(['board_admin'], url_for('board_admin'), t('nav.board_admin')) }}
-            {% endif %}
-          {% endif %}
-          {{ nav_item(['about'], url_for('about'), t('nav.about')) }}
-        </nav>
-        <div class="language-switch" aria-label="{{ t('language.switch') }}">
-          <a class="{{ 'active' if locale == 'zh' else '' }}" href="{{ url_for('set_language', locale='zh') }}">中</a>
-          <a class="{{ 'active' if locale == 'en' else '' }}" href="{{ url_for('set_language', locale='en') }}">EN</a>
-        </div>
-        <div class="account-card{% if not current_user %} guest-account{% endif %}">
-          {% if current_user %}
-            {% set av = avatar_meta(current_user) %}<a class="account-avatar account-profile-target" href="{{ url_for('player_profile', user_id=current_user.id) }}"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>{% if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{% elif av.kind == 'preset' %}{{ av.emoji }}{% else %}{{ av.letter }}{% endif %}</a>
-            <a class="account-meta account-profile-target" href="{{ url_for('player_profile', user_id=current_user.id) }}">
-              <strong>{{ current_user.display_name }}</strong>
-              <small>{{ roles[current_user.role] }}</small>
-            </a>
-            <a class="logout-button" href="{{ url_for('logout') }}">{{ t('auth.logout') }}</a>
-          {% else %}
-            <div class="account-meta">
-              <strong>{{ t('account.guest') }}</strong>
-              <small>{{ t('account.guest_mobile_hint') }}</small>
-            </div>
-            <div class="account-actions">
-              <a class="logout-button" href="{{ url_for('login', next=login_next) }}">{{ t('auth.login') }}</a>
-              <a class="logout-button subtle" href="{{ url_for('register', next=login_next) }}">{{ t('auth.register') }}</a>
-            </div>
-          {% endif %}
-        </div>
+        {{ render_nav_links() }}
+        {{ language_switch() }}
+        {{ render_account_block(compact=true, login_next=login_next) }}
       </div>
 
       <aside class="sidebar">
-        <a class="brand" href="{{ url_for('index') }}">
-          <span class="brand-mark logo-image"><img src="{{ url_for('static', filename='web_logo.jpg') }}" alt=""></span>
-          <span>
-            <strong>Brisbane Riichi</strong>
-            <small>Mahjong League</small>
-          </span>
-        </a>
-        <nav class="nav">
-          {{ nav_item(['index'], url_for('index'), t('nav.home')) }}
-          {% if current_user and current_user.role in ['super_admin', 'referee'] %}
-            {# 录入比赛是裁判/管理员的高频入口，放在首页之后、排行榜之前 #}
-            {{ nav_item(['match_new', 'match_edit'], url_for('match_new'), t('nav.match_entry')) }}
-          {% endif %}
-          {{ nav_item(['leaderboard', 'player_profile'], url_for('leaderboard'), t('nav.leaderboard')) }}
-          {{ nav_item(['honours', 'honours_admin'], url_for('honours'), t('nav.honours')) }}
-          {{ nav_item(['matches', 'match_detail'], url_for('matches'), t('nav.matches')) }}
-          {{ nav_item(['seasons', 'season_detail', 'season_new', 'season_edit'], url_for('seasons'), t('nav.rules')) }}
-          {{ nav_item(['meetups', 'meetup_detail'], url_for('meetups'), t('nav.meetups')) }}
-          {{ nav_item(['board', 'board_post_detail', 'board_new', 'board_post_edit'], url_for('board'), t('nav.board')) }}
-          {% if current_user %}
-            {% if current_user.role in ['super_admin', 'referee'] %}
-              {{ nav_item(['finance', 'finance_create', 'finance_edit'], url_for('finance'), t('nav.finance')) }}
-            {% endif %}
-            {% if current_user.role == 'super_admin' %}
-              {{ nav_item(['admin_users'], url_for('admin_users'), t('nav.admin')) }}
-              {{ nav_item(['announcements', 'announcement_edit'], url_for('announcements'), t('announcement.manage')) }}
-              {{ nav_item(['board_admin'], url_for('board_admin'), t('nav.board_admin')) }}
-            {% endif %}
-          {% endif %}
-          {{ nav_item(['about'], url_for('about'), t('nav.about')) }}
-        </nav>
-        <div class="language-switch" aria-label="{{ t('language.switch') }}">
-          <a class="{{ 'active' if locale == 'zh' else '' }}" href="{{ url_for('set_language', locale='zh') }}">中</a>
-          <a class="{{ 'active' if locale == 'en' else '' }}" href="{{ url_for('set_language', locale='en') }}">EN</a>
-        </div>
+        {{ brand_link() }}
+        {{ render_nav_links() }}
+        {{ language_switch() }}
         <div class="sidebar-footer">
-          {% if current_user %}
-            <div class="account-card desktop-account">
-              {% set av = avatar_meta(current_user) %}<a class="account-avatar account-profile-target" href="{{ url_for('player_profile', user_id=current_user.id) }}"{% if av.kind == 'preset' %} style="background: {{ av.bg }}"{% endif %}>{% if av.kind == 'upload' %}<img src="{{ url_for('avatar_file', filename=av.src) }}" alt="" loading="lazy">{% elif av.kind == 'preset' %}{{ av.emoji }}{% else %}{{ av.letter }}{% endif %}</a>
-              <a class="account-meta account-profile-target" href="{{ url_for('player_profile', user_id=current_user.id) }}">
-                <strong>{{ current_user.display_name }}</strong>
-                <small>{{ roles[current_user.role] }}</small>
-              </a>
-              <a class="logout-button" href="{{ url_for('logout') }}">{{ t('auth.logout') }}</a>
-            </div>
-          {% else %}
-            <div class="account-card desktop-account guest-account">
-              <div class="account-meta">
-                <strong>{{ t('account.guest') }}</strong>
-                <small>{{ t('account.guest_desktop_hint') }} <a class="guest-join-link" href="{{ url_for('about') }}">{{ t('account.how_to_join') }}</a></small>
-              </div>
-              <div class="account-actions">
-                <a class="logout-button" href="{{ url_for('login', next=login_next) }}">{{ t('auth.login') }}</a>
-                <a class="logout-button subtle" href="{{ url_for('register', next=login_next) }}">{{ t('auth.register') }}</a>
-              </div>
-            </div>
-          {% endif %}
+          {{ render_account_block(compact=false, login_next=login_next) }}
         </div>
       </aside>
 
@@ -179,7 +146,7 @@
         <footer class="site-footer">
           <div class="site-footer-grid">
             <div class="site-footer-brand">
-              <span class="brand-mark logo-image"><img src="{{ url_for('static', filename='web_logo.jpg') }}" alt=""></span>
+              <span class="brand-mark logo-image"><img src="{{ url_for('static', filename=theme_logo) }}" alt=""></span>
               <strong>{{ t('footer.brand_line') }}</strong>
               <p>{{ t('footer.tagline') }}</p>
             </div>

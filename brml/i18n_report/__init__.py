@@ -23,7 +23,7 @@ REPORT_TRANSLATIONS: dict[str, dict[str, str]] = {"zh": {}, "en": {}}
 
 
 def _collect() -> None:
-    for module_info in pkgutil.iter_modules(__path__):
+    for module_info in sorted(pkgutil.iter_modules(__path__), key=lambda item: item.name):
         if module_info.name.startswith("_"):
             continue
         module = importlib.import_module(f"{__name__}.{module_info.name}")

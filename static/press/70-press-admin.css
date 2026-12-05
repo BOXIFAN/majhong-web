@@ -1,0 +1,863 @@
+/* ==========================================================================
+   02 赛场印刷 / Tournament Press — 后台管理 / 财务 / 邀请码 / 公告
+   --------------------------------------------------------------------------
+   归属：子智能体 B（press-pages）
+   覆盖范围：
+     1. 用户管理（templates/admin.html：标签页、用户卡、改名 / 角色 / 重置密码 / 删除）
+     2. 公告管理（announcements.html / announcement_form.html）
+     3. 留言板管理（board_admin.html）
+     4. 财务（finance.html：四张指标卡、公式卡、饼图、流水表、记账表单）
+     5. 邀请码（invites.html）
+     6. 荣誉管理（honours_admin.html）
+   规则：
+     1. 所有选择器以 html[data-theme="press"] 开头，默认主题零影响；
+     2. 在 static/style.css 与 static/report/*.css 之后加载，靠层叠顺序覆盖；
+     3. 只用 --p-* token，不重定义 --p-* / --r-*；
+     4. .panel / .badge / .button / 表单控件 / .table-wrap / .r-status 由
+        10-press-shell.css 负责；这里只写各后台页专属结构。
+   ========================================================================== */
+
+/* ==========================================================================
+   一、用户管理
+   ========================================================================== */
+
+/* 1.1 标签页：等宽大写小标签，当前项墨底纸字 */
+html[data-theme="press"] .admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0 0 var(--p-sp-4);
+  border-bottom: 2px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .admin-tabs a {
+  min-height: 44px;
+  padding: 0 var(--p-sp-3);
+  border: 1px solid var(--p-rule);
+  border-bottom: 0;
+  border-left-width: 0;
+  border-radius: var(--p-radius);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="press"] .admin-tabs a:first-child {
+  border-left-width: 1px;
+}
+
+html[data-theme="press"] .admin-tabs a:hover {
+  color: var(--p-ink);
+  background: var(--p-paper-3);
+}
+
+html[data-theme="press"] .admin-tabs a.active {
+  border-color: var(--p-ink);
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+/* 1.2 用户清单：一行一人，细线分隔，操作区自成网格 */
+html[data-theme="press"] .admin-users-panel {
+  padding: var(--p-sp-4);
+}
+
+html[data-theme="press"] .admin-user-list {
+  display: grid;
+  gap: 0;
+}
+
+html[data-theme="press"] .admin-user-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: var(--p-sp-3);
+  padding: var(--p-sp-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .admin-user-card:first-child {
+  border-top: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .admin-user-card.is-deleted {
+  /* 整卡 0.72 透明度会把「已删除」徽标、邮箱、删除时间一起压到 3.17:1。
+     删除态改用纸底 + 3px 朱红左标线表达，文字保持正文对比度。 */
+  opacity: 1;
+  background: var(--p-paper-2);
+  box-shadow: inset 3px 0 0 var(--p-red);
+}
+
+html[data-theme="press"] .admin-user-card .account-avatar {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-base);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .admin-user-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .admin-user-title strong {
+  color: var(--p-ink);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .admin-user-main > small {
+  display: block;
+  margin-top: var(--p-sp-1);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* 操作区：改名 / 角色 / 保存 收成一行（默认主题在 1440 会把「保存」挤成两行），
+   三个次要按钮换行排布，不再互相挤压。 */
+/* 三组操作排两行：改名 / 角色 / 保存占满一整行，重置密码与删除并排，
+   单行用户卡从约 130px 压到约 92px。 */
+html[data-theme="press"] .admin-user-actions {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: end;
+  align-items: center;
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .admin-user-actions .user-edit-form {
+  grid-column: 1 / -1;
+}
+
+html[data-theme="press"] .admin-user-actions form {
+  margin: 0;
+}
+
+html[data-theme="press"] .admin-user-actions .user-edit-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .admin-user-actions .user-edit-form input:not([type="hidden"]),
+html[data-theme="press"] .admin-user-actions .user-edit-form select {
+  width: auto;
+  min-width: 150px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 var(--p-sp-2);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .admin-user-actions .user-edit-form select {
+  padding-right: var(--p-sp-5);
+  background-color: var(--p-paper-2);
+  background-image: linear-gradient(45deg, transparent 50%, var(--p-ink) 50%),
+    linear-gradient(135deg, var(--p-ink) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 17px, calc(100% - 9px) 17px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html[data-theme="press"] .admin-user-actions .user-edit-form input[disabled] {
+  width: 110px;
+  background: var(--p-paper-3);
+}
+
+/* 「保存」不换行、不缩：这是 A 在截图里发现、默认主题也存在的挤压问题 */
+html[data-theme="press"] .admin-user-actions .user-edit-form .button {
+  flex: none;
+  white-space: nowrap;
+}
+
+html[data-theme="press"] .admin-user-actions .secondary-button,
+html[data-theme="press"] .admin-user-actions .danger-button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   二、公告管理
+   ========================================================================== */
+
+/* 公告表单 / 列表默认被 base 限到 720px，在 1440 会顶到左边留半页空白，
+   后台是工作表，按通栏处理。 */
+html[data-theme="press"] .announcement-form,
+html[data-theme="press"] .announcement-admin-list {
+  max-width: none;
+}
+
+html[data-theme="press"] .announcement-form {
+  gap: var(--p-sp-3);
+  padding: var(--p-sp-4);
+}
+
+html[data-theme="press"] .announcement-form h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .announcement-admin-list {
+  margin-top: var(--p-sp-4);
+  padding: var(--p-sp-4);
+}
+
+html[data-theme="press"] .announcement-admin-list .section-head {
+  margin-bottom: var(--p-sp-3);
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .announcement-admin-list .section-head h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .announcement-list {
+  display: grid;
+  gap: 0;
+}
+
+html[data-theme="press"] .announcement-admin-item {
+  border: 0;
+  border-bottom: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .announcement-admin-item strong {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .announcement-admin-item small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .announcement-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-sp-2);
+}
+
+/* ==========================================================================
+   三、留言板管理
+   ========================================================================== */
+
+html[data-theme="press"] .board-storage-note {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .board-admin-list {
+  display: grid;
+  gap: var(--p-sp-3);
+  margin-top: var(--p-sp-3);
+}
+
+html[data-theme="press"] .board-admin-card {
+  padding: var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .board-admin-body {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: var(--p-sp-4);
+  align-items: start;
+  margin-top: var(--p-sp-3);
+}
+
+html[data-theme="press"] .board-admin-thumb {
+  display: block;
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-3);
+  overflow: hidden;
+}
+
+html[data-theme="press"] .board-admin-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ==========================================================================
+   四、财务
+   ========================================================================== */
+
+/* 4.1 四张指标卡：纸底墨框，收入 / 支出 / 净额用等宽大数字 */
+html[data-theme="press"] .finance-metrics {
+  gap: var(--p-sp-3);
+}
+
+html[data-theme="press"] .finance-metric {
+  min-height: 96px;
+  padding: var(--p-sp-3) var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .finance-metric span {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .finance-metric strong {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .finance-metric.finance-income {
+  border-top: 3px solid var(--p-ink);
+}
+
+html[data-theme="press"] .finance-metric.finance-expense {
+  border-top: 3px solid var(--p-red);
+}
+
+html[data-theme="press"] .finance-metric.finance-net {
+  border-top: 3px solid var(--p-red);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .finance-metric.finance-net span {
+  color: var(--p-paper);
+  opacity: 0.78;
+}
+
+html[data-theme="press"] .finance-metric.finance-net strong {
+  color: var(--p-red-ink);
+}
+
+html[data-theme="press"] .finance-metric.finance-net.is-negative strong {
+  color: var(--p-red-ink);
+}
+
+/* 4.2 公式卡：等宽说明，像报纸的「口径」脚注 */
+html[data-theme="press"] .finance-formula-panel {
+  padding: var(--p-sp-4);
+}
+
+html[data-theme="press"] .finance-formula-panel .section-head {
+  margin-bottom: var(--p-sp-2);
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .finance-formula-panel .section-head h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+/* 公式条目：默认主题是薄荷色圆角胶囊，印刷主题改成墨框条目 */
+html[data-theme="press"] .finance-formula {
+  gap: var(--p-sp-2);
+}
+
+html[data-theme="press"] .finance-formula p {
+  margin: 0;
+  padding: var(--p-sp-1) var(--p-sp-2);
+  border: 1px solid var(--p-rule);
+  border-radius: var(--p-radius);
+  background: transparent;
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  line-height: 1.8;
+}
+
+/* 4.3 饼图：图例换成细线清单，饼环保留数据色（不改成单色，否则类别不可辨） */
+html[data-theme="press"] .finance-charts {
+  gap: var(--p-sp-4);
+}
+
+html[data-theme="press"] .finance-chart-panel {
+  padding: var(--p-sp-4);
+}
+
+html[data-theme="press"] .finance-chart-panel .section-head {
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .finance-chart-panel .section-head h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+/* 色环带 conic 遮罩，且 --pie-grow 在做动画：给色环本身加 box-shadow 会让遮罩动画
+   在窄屏（≤960px）下卡在约 25%，图例行也一起停在 opacity 0。墨线只画在容器上。 */
+html[data-theme="press"] .pie-ring {
+  box-shadow: none;
+}
+
+/* 色环被 conic 遮罩逐段揭开，外圈墨线要画在容器上才完整；
+   中心孔默认是浅蓝白圆 + 蓝色内描边，改成纸底 + 1px 墨线。 */
+html[data-theme="press"] .pie-chart {
+  box-shadow: 0 0 0 1px var(--p-ink);
+}
+
+html[data-theme="press"] .pie-hole {
+  background: var(--p-paper);
+  box-shadow: inset 0 0 0 1px var(--p-ink);
+}
+
+html[data-theme="press"] .pie-center strong {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .pie-center small {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .pie-legend {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .pie-legend li:not(.pie-legend-head) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--p-sp-2);
+  padding: var(--p-sp-2) 0;
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .pie-legend .pie-legend-head {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .pie-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+}
+
+html[data-theme="press"] .pie-legend strong {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .pie-legend .muted {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+/* 4.4 流水表 */
+html[data-theme="press"] .finance-records {
+  padding: var(--p-sp-4);
+}
+
+html[data-theme="press"] .finance-records .section-head {
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .finance-records .section-head h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .finance-records table {
+  width: 100%;
+}
+
+html[data-theme="press"] .finance-records th {
+  border-bottom: 1px solid var(--p-rule-strong);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .finance-records td {
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .finance-description {
+  color: var(--p-ink);
+  font-family: var(--p-sans);
+}
+
+html[data-theme="press"] .finance-records .strong {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .finance-records .money-income {
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .finance-records .money-expense {
+  color: var(--p-red);
+}
+
+/* 4.5 记账表单（/admin/users?tab=finance 与独立页共用） */
+html[data-theme="press"] .finance-form {
+  gap: var(--p-sp-4);
+  padding: var(--p-sp-4);
+}
+
+html[data-theme="press"] .finance-form-grid {
+  gap: var(--p-sp-3);
+}
+
+/* ==========================================================================
+   五、邀请码
+   ========================================================================== */
+
+html[data-theme="press"] .invite-generator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px auto;
+  align-items: end;
+  gap: var(--p-sp-3);
+  padding-bottom: var(--p-sp-4);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+/* 标题与说明占满整行，下拉与生成按钮并排 */
+html[data-theme="press"] .invite-generator > div {
+  grid-column: 1 / -1;
+}
+
+html[data-theme="press"] .invite-generator select {
+  width: 100%;
+}
+
+html[data-theme="press"] .invite-generator strong {
+  display: block;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .invite-generator small {
+  display: block;
+  margin-top: var(--p-sp-1);
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-xs);
+  line-height: 1.6;
+}
+
+html[data-theme="press"] .invite-generator select {
+  min-height: 44px;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .invite-generator + .table-wrap,
+html[data-theme="press"] .panel > .table-wrap table {
+  margin-top: var(--p-sp-3);
+}
+
+html[data-theme="press"] .invite-generator ~ .table-wrap th {
+  border-bottom: 1px solid var(--p-rule-strong);
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="press"] .invite-generator ~ .table-wrap td {
+  border-bottom: 1px solid var(--p-rule);
+  color: var(--p-ink-72);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .invite-generator ~ .table-wrap td.strong {
+  color: var(--p-ink);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ==========================================================================
+   六、荣誉管理
+   ========================================================================== */
+
+html[data-theme="press"] .honours-admin-list {
+  display: grid;
+  gap: var(--p-sp-3);
+  margin-top: var(--p-sp-3);
+}
+
+html[data-theme="press"] .honours-admin-card {
+  padding: var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .honours-admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--p-sp-2) var(--p-sp-3);
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .honours-admin-head h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .honours-admin-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-sp-2) var(--p-sp-5);
+  padding: var(--p-sp-2) 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+}
+
+html[data-theme="press"] .honours-admin-stats b {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .honours-admin-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--p-sp-3);
+  padding-top: var(--p-sp-3);
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .honours-admin-form label {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .honours-admin-form select {
+  min-height: 44px;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  color: var(--p-ink);
+  font-family: var(--p-sans);
+  font-size: var(--p-fs-sm);
+}
+
+html[data-theme="press"] .honours-admin-empty {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-sm);
+}
+
+/* ==========================================================================
+   七、响应式
+   ========================================================================== */
+
+@media (max-width: 1180px) {
+  html[data-theme="press"] .admin-user-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .admin-user-actions {
+    grid-column: 1 / -1;
+    justify-content: start;
+    grid-template-columns: max-content max-content;
+  }
+
+  html[data-theme="press"] .admin-user-actions .user-edit-form {
+    justify-content: flex-start;
+  }
+
+  html[data-theme="press"] .board-admin-body {
+    grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+  }
+
+  html[data-theme="press"] .invite-generator {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  html[data-theme="press"] .honours-admin-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  html[data-theme="press"] .honours-admin-form .button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="press"] .admin-users-panel,
+  html[data-theme="press"] .announcement-form,
+  html[data-theme="press"] .announcement-admin-list,
+  html[data-theme="press"] .board-admin-card,
+  html[data-theme="press"] .finance-formula-panel,
+  html[data-theme="press"] .finance-chart-panel,
+  html[data-theme="press"] .finance-records,
+  html[data-theme="press"] .honours-admin-card {
+    padding: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .admin-tabs {
+    gap: var(--p-sp-1);
+    border-bottom: 0;
+  }
+
+  html[data-theme="press"] .admin-tabs a {
+    flex: 1 1 auto;
+    justify-content: center;
+    border: 1px solid var(--p-rule);
+    border-radius: var(--p-radius);
+  }
+
+  html[data-theme="press"] .admin-tabs a:first-child {
+    border-left-width: 1px;
+  }
+
+  /* 手机上「名字 / 角色 / 保存」也压成一行，用户卡从三行操作降到两行 */
+  html[data-theme="press"] .admin-user-actions {
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+  }
+
+  html[data-theme="press"] .admin-user-actions .user-edit-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px auto;
+    width: 100%;
+    gap: var(--p-sp-1);
+  }
+
+  html[data-theme="press"] .admin-user-actions .user-edit-form input:not([type="hidden"]),
+  html[data-theme="press"] .admin-user-actions .user-edit-form select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  html[data-theme="press"] .admin-user-actions .user-edit-form input[disabled] {
+    width: 100%;
+  }
+
+  html[data-theme="press"] .admin-user-actions .user-edit-form .button {
+    grid-column: auto;
+    justify-self: stretch;
+    padding-inline: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .board-admin-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-theme="press"] .invite-generator {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-theme="press"] .invite-generator select {
+    grid-column: 1 / -1;
+  }
+
+  html[data-theme="press"] .finance-metric strong {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .pie-legend li:not(.pie-legend-head) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  html[data-theme="press"] .pie-legend li .muted {
+    grid-column: 2 / -1;
+    font-size: var(--p-fs-xs);
+  }
+
+  html[data-theme="press"] .honours-admin-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

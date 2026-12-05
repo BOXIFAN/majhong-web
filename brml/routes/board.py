@@ -18,6 +18,7 @@ from brml.board_service import (
     board_dir,
     board_storage_mb,
     cleanup_expired_posts,
+    delete_board_image,
     expires_at_from,
     max_upload_mb,
     posts_left_today,
@@ -30,6 +31,7 @@ from brml.board_service import (
 from brml.db import execute, get_db, query_all, query_one
 from brml.i18n import translate
 from brml.timeutils import now
+from brml.urls import safe_next_url
 
 PER_PAGE = 10
 CAPTION_MAX = 600
@@ -55,11 +57,8 @@ def _image_error_message(error: str) -> str:
 
 
 def _safe_back(fallback: str) -> str:
-    """优先回跳来源页，但只接受站内相对地址，避免开放重定向。"""
-    referrer = request.referrer or ""
-    if referrer.startswith("/") and not referrer.startswith("//"):
-        return referrer
-    return fallback
+    """优先回跳来源页，但只接受站内地址，避免开放重定向。"""
+    return safe_next_url(request.referrer, fallback=fallback)
 
 
 def _days_left(expires_at: str) -> int:
@@ -449,6 +448,7 @@ def register_routes(app) -> None:
                 """
             ).fetchall()
         ]
+        comments_map = _load_comments([post["id"] for post in posts])
         for post in posts:
             post["created_label"] = _local_label(post["created_at"])
             post["created_short"] = _short_label(post["created_at"])
@@ -459,18 +459,7 @@ def register_routes(app) -> None:
                 if days_left <= 0
                 else translate("board.days_left", days=days_left)
             )
-            post["comments"] = [
-                dict(row)
-                for row in db.execute(
-                    """
-                    select c.*, u.display_name
-                    from board_comments c join users u on u.id = c.user_id
-                    where c.post_id = ? and c.deleted_at is null
-                    order by c.created_at asc, c.id asc
-                    """,
-                    (post["id"],),
-                ).fetchall()
-            ]
+            post["comments"] = comments_map.get(post["id"], [])
         return render_template(
             "board_admin.html",
             posts=posts,

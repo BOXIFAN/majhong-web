@@ -3,11 +3,51 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from pathlib import Path
 
 from brml.config import ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_MIGRATION, DATABASE, DEFAULT_MEETUP_VENUE
-from brml.db import get_db
+from brml.db import database_path, ensure_database_initialized, get_db
 from brml.timeutils import now
+
+# 已完成兼容迁移的数据库路径缓存：避免每个 HTTP 请求重复执行 30+ 条 DDL/PRAGMA。
+_MIGRATED_PATHS: set[Path] = set()
+_MIGRATION_LOCK = threading.Lock()
+
+
+def reset_schema_cache(path: Path | None = None) -> None:
+    """清除已迁移缓存；``path`` 为空时清空全部（主要供重建库与测试使用）。"""
+    with _MIGRATION_LOCK:
+        if path is None:
+            _MIGRATED_PATHS.clear()
+        else:
+            _MIGRATED_PATHS.discard(path.resolve())
+
+
+def ensure_schema() -> None:
+    """对当前数据库路径执行一次全部幂等兼容迁移，后续请求直接跳过。"""
+    ensure_database_initialized()
+    resolved = database_path().resolve()
+    if resolved in _MIGRATED_PATHS:
+        return
+    with _MIGRATION_LOCK:
+        if resolved in _MIGRATED_PATHS:
+            return
+        ensure_user_soft_delete_columns()
+        ensure_user_avatar_column()
+        ensure_user_avatar_upload_column()
+        ensure_user_preferences_column()
+        ensure_announcements_table()
+        ensure_meetups_tables()
+        ensure_board_tables()
+        ensure_admin_password()
+        ensure_match_type_values()
+        ensure_match_seat_column()
+        ensure_transactions_table()
+        ensure_season_honours_table()
+        ensure_season_titles_table()
+        ensure_title_catalog()
+        _MIGRATED_PATHS.add(resolved)
 
 
 def _ensure_column(db, table: str, column: str, ddl: str) -> None:
@@ -30,29 +70,29 @@ def _ensure_column(db, table: str, column: str, ddl: str) -> None:
 def ensure_user_soft_delete_columns() -> None:
     """为早期数据库补齐用户软删除字段。"""
     db = get_db()
-    columns = {row["name"] for row in db.execute("pragma table_info(users)").fetchall()}
-    if "is_deleted" not in columns:
-        db.execute("alter table users add column is_deleted integer not null default 0")
-    if "deleted_at" not in columns:
-        db.execute("alter table users add column deleted_at text")
+    _ensure_column(db, "users", "is_deleted", "is_deleted integer not null default 0")
+    _ensure_column(db, "users", "deleted_at", "deleted_at text")
     db.commit()
 
 
 def ensure_user_avatar_column() -> None:
     """为早期数据库补齐用户自定义头像字段。"""
     db = get_db()
-    columns = {row["name"] for row in db.execute("pragma table_info(users)").fetchall()}
-    if "avatar" not in columns:
-        db.execute("alter table users add column avatar text")
+    _ensure_column(db, "users", "avatar", "avatar text")
     db.commit()
 
 
 def ensure_user_avatar_upload_column() -> None:
     """为早期数据库补齐用户上传头像文件名。"""
     db = get_db()
-    columns = {row["name"] for row in db.execute("pragma table_info(users)").fetchall()}
-    if "avatar_upload" not in columns:
-        db.execute("alter table users add column avatar_upload text")
+    _ensure_column(db, "users", "avatar_upload", "avatar_upload text")
+    db.commit()
+
+
+def ensure_user_preferences_column() -> None:
+    """为早期数据库补齐用户个人偏好 JSON 字段（签名、称号展示等）。"""
+    db = get_db()
+    _ensure_column(db, "users", "preferences_json", "preferences_json text not null default '{}'")
     db.commit()
 
 

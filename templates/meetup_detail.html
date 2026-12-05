@@ -54,7 +54,7 @@
           <span class="meetup-signed">✓ {{ t('meetup2.badge_signed') }}</span>
           <span class="meetup-arrival-chip">{{ t('meetup.arrival.' ~ my_attendance.arrival) if my_attendance and my_attendance.arrival else t('meetup.arrival.unknown') }}</span>
           <form method="post" action="{{ url_for('meetup_signup_cancel', meetup_id=meetup.id) }}"
-                onsubmit="return confirm({{ t('meetup2.cancel_confirm')|tojson }});">
+                data-confirm="{{ t('meetup2.cancel_confirm') }}">
             <button class="meetup-cancel" type="submit">{{ t('meetup2.cancel_action') }}</button>
           </form>
         {% elif not current_user %}
@@ -139,7 +139,7 @@
               </span>
               <span class="meetup-arrival-chip">{{ t('meetup.arrival.' ~ attendee.arrival) if attendee.arrival else t('meetup.arrival.unknown') }}</span>
               {% if current_user and current_user.role == 'super_admin' %}
-                <form method="post" action="{{ url_for('meetup_attendee_remove', meetup_id=meetup.id, user_id=attendee.user_id) }}" onsubmit="return confirm({{ t('meetup.remove_confirm', name=attendee.display_name)|tojson }});">
+                <form method="post" action="{{ url_for('meetup_attendee_remove', meetup_id=meetup.id, user_id=attendee.user_id) }}" data-confirm="{{ t('meetup.remove_confirm', name=attendee.display_name) }}">
                   <button class="danger-button compact" type="submit">{{ t('meetup2.remove_member') }}</button>
                 </form>
               {% endif %}
@@ -182,11 +182,11 @@
         <div class="meetup-admin-actions">
           <a class="secondary-button" href="{{ url_for('meetup_edit', meetup_id=meetup.id) }}">{{ t('meetup2.edit') }}</a>
           {% if status != 'archived' %}
-            <form method="post" action="{{ url_for('meetup_archive', meetup_id=meetup.id) }}" onsubmit="return confirm({{ t('meetup.archive_confirm')|tojson }});">
+            <form method="post" action="{{ url_for('meetup_archive', meetup_id=meetup.id) }}" data-confirm="{{ t('meetup.archive_confirm') }}">
               <button class="danger-button" type="submit">{{ t('meetup2.archive') }}</button>
             </form>
           {% endif %}
-          <form method="post" action="{{ url_for('meetup_delete', meetup_id=meetup.id) }}" onsubmit="return confirm({{ t('meetup.delete_confirm')|tojson }});">
+          <form method="post" action="{{ url_for('meetup_delete', meetup_id=meetup.id) }}" data-confirm="{{ t('meetup.delete_confirm') }}">
             <button class="danger-button" type="submit">{{ t('meetup2.delete') }}</button>
           </form>
         </div>

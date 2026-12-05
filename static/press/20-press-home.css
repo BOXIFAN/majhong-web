@@ -1,0 +1,1505 @@
+/* ==========================================================================
+   02 赛场印刷 / Tournament Press — 首页（templates/index.html + report/10-home.css）
+   --------------------------------------------------------------------------
+   归属：子智能体 A（press-shell）
+   覆盖范围：
+     1. 页面骨架：从「圆角大卡 + 柔和阴影」改为整版新闻纸
+     2. 首屏：压缩大写报头式标题 + 朱红印章（雀字）+ 麻将牌静物
+     3. 赛季条：横向 data band，细线分栏 + 压缩数字
+     4. 下一场 / 第一次来：编辑式排布 + 黑底提示条
+     5. 探索区：三栏细线分栏，编号感用形状（朱红方块）而不是伪元素文字
+     6. 公告区：纸色带 + 标题层级（宋体大标题 + 等宽 meta）
+     7. 社群区：墨框图版 + 宋体正文
+     8. 响应式：1100 / 760 / 400 三档
+   --------------------------------------------------------------------------
+   规则：所有选择器以 html[data-theme="press"] 开头；颜色 / 字体 / 间距只引用
+   --p-* token；不改 HTML、不加 JS、不隐藏内容与链接。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 页面骨架
+   取消 .home-page 的 1px 边框、圆角与内层玻璃底：整页就是一张纸，
+   分区之间用 1–3px 墨线分隔，而不是一张张卡片。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .home-page {
+  /* 横向留白交给 .main（桌面 48 / 移动 20），分区块不再叠一层内边距。 */
+  --home-pad: 0px;
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--p-paper);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .home-page h1,
+html[data-theme="press"] .home-page h2,
+html[data-theme="press"] .home-page h3 {
+  margin-top: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .home-page h2 {
+  margin-bottom: 0;
+  font-size: var(--p-fs-xl);
+  line-height: 1.2;
+}
+
+html[data-theme="press"] .home-page p {
+  color: var(--p-ink-72);
+}
+
+/* --------------------------------------------------------------------------
+   2. 首屏
+   左栏 = 报头式标题与导语，右栏 = 朱红印章（雀字）+ 两张麻将牌。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .home-page .home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--p-sp-7);
+  min-height: 0;
+  padding: var(--p-sp-7) var(--home-pad) var(--p-sp-6);
+  border: 0;
+  border-bottom: 1px solid var(--p-rule-strong);
+  background: var(--p-paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: hidden;
+}
+
+/* 原首屏右下角的装饰圆环与本主题无关，去掉（纯装饰伪元素，不是内容）。 */
+html[data-theme="press"] .home-page .home-hero::after {
+  content: none;
+  display: none;
+}
+
+html[data-theme="press"] .home-page .home-hero-copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+html[data-theme="press"] .home-page .home-hero h1 {
+  max-width: none;
+  margin: 0 0 var(--p-sp-5);
+  color: var(--p-ink);
+  font-family: var(--p-cond);
+  font-size: var(--p-fs-display);
+  font-weight: 900;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+/* 第二行「League」用朱红：报头里唯一的色块，替代原绿色。 */
+html[data-theme="press"] .home-page .home-hero h1 span {
+  display: block;
+  margin-top: var(--p-sp-2);
+  color: var(--p-red);
+  font-size: 1em;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+html[data-theme="press"] .home-page .home-hero-lead {
+  /* 30em 时中文副标题断成「…也一起连接社 / 群。」，末行只剩两个字。
+     收到 24em 后约 24 字一行，33 字文案分成 24 + 9 两行，末行不再孤字。 */
+  max-width: 24em;
+  margin: 0 0 var(--p-sp-5);
+  color: var(--p-ink-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  line-height: 1.9;
+}
+
+html[data-theme="press"] .home-page .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-sp-3);
+}
+
+/* 静物区：印章 + 牌。 */
+html[data-theme="press"] .home-page .home-hero-visual {
+  position: relative;
+  min-height: 300px;
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* 雀字印章：朱红实底 + 3px 墨色硬偏移，旋转 -3°。 */
+html[data-theme="press"] .home-page .hero-table-mark {
+  inset: 50% auto auto 50%;
+  width: min(272px, 68%);
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  color: var(--p-red-ink);
+  background: var(--p-red);
+  box-shadow: 4px 4px 0 var(--p-ink);
+  transform: translate(-50%, -50%) rotate(-3deg);
+}
+
+html[data-theme="press"] .home-page .hero-table-mark strong {
+  color: var(--p-red-ink);
+  font-family: var(--p-song);
+}
+
+html[data-theme="press"] .home-page .hero-table-mark strong svg {
+  width: 104px;
+  height: 106px;
+}
+
+html[data-theme="press"] .home-page .hero-tile {
+  z-index: 3;
+  width: 66px;
+  height: 84px;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: 3px 3px 0 var(--p-ink);
+}
+
+html[data-theme="press"] .home-page .hero-tile-east {
+  top: 0;
+  right: 2%;
+  transform: rotate(6deg);
+}
+
+html[data-theme="press"] .home-page .hero-tile-five {
+  right: auto;
+  bottom: 0;
+  left: 0;
+  transform: rotate(-8deg);
+}
+
+/* 牌尺：朱红细条（装饰）。 */
+html[data-theme="press"] .home-page .hero-stick {
+  right: 4%;
+  bottom: 14%;
+  width: 128px;
+  height: 8px;
+  border: 0;
+  border-radius: 0;
+  background: var(--p-red);
+  box-shadow: none;
+  transform: rotate(14deg);
+}
+
+/* --------------------------------------------------------------------------
+   3. 赛季条
+   原来的悬浮白卡改成横向 data band：左边赛季名，右边三项数据，
+   每项之间 1px 竖线，数字用压缩无衬线 + 等宽标签。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .home-page .season-overview {
+  width: 100%;
+  max-height: none;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--p-sp-6);
+  align-items: center;
+  margin: 0;
+  padding: var(--p-sp-4) var(--home-pad);
+  border: 0;
+  border-bottom: 3px solid var(--p-rule-strong);
+  border-radius: 0;
+  background: var(--p-paper-2);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-theme="press"] .home-page .season-heading {
+  min-width: 0;
+  padding-right: var(--p-sp-5);
+  border-right: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .home-page .season-heading h2 {
+  display: block;
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+html[data-theme="press"] .home-page .season-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: stretch;
+  align-items: center;
+  margin: 0;
+}
+
+html[data-theme="press"] .home-page .season-stats > div {
+  min-width: 0;
+  padding: 0 var(--p-sp-5);
+  border-left: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .home-page .season-stats > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+html[data-theme="press"] .home-page .season-stats dt {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .home-page .season-stats dd {
+  margin: var(--p-sp-1) 0 0;
+  color: var(--p-ink);
+  font-family: var(--p-cond);
+  font-size: var(--p-fs-2xl);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .home-page .season-stat-status dd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+html[data-theme="press"] .home-page .season-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--p-sp-2);
+  color: var(--p-ink-55);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .home-page .season-status.is-active {
+  color: var(--p-red-deep);
+}
+
+html[data-theme="press"] .home-page .season-status.is-active i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--p-red);
+  box-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+   4. 下一场 / 第一次来
+   左：日期大字 + 场次信息（编辑式排布，没有卡片）；
+   右：黑底提示条 = 本主题的识别元素（墨底纸白字，朱红方块做项目符号）。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .home-page .home-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--p-sp-7);
+  align-items: start;
+  padding: var(--p-sp-6) var(--home-pad);
+  border-bottom: 1px solid var(--p-rule-strong);
+  scroll-margin-top: var(--p-sp-5);
+}
+
+html[data-theme="press"] .home-page .next-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--p-sp-4);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .home-page .next-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--p-sp-3);
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .home-page .next-head h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .home-page .next-body {
+  display: flex;
+  align-items: center;
+  gap: var(--p-sp-6);
+  min-width: 0;
+}
+
+html[data-theme="press"] .home-page .next-date {
+  flex: none;
+  display: grid;
+  gap: var(--p-sp-1);
+  min-width: 0;
+  padding: 0 var(--p-sp-5) 0 0;
+  border: 0;
+  border-right: 1px solid var(--p-rule);
+  border-radius: 0;
+  background: none;
+  justify-items: start;
+}
+
+html[data-theme="press"] .home-page .next-date time {
+  display: grid;
+  gap: var(--p-sp-1);
+  place-items: start;
+}
+
+html[data-theme="press"] .home-page .next-date-day {
+  color: var(--p-ink);
+  font-family: var(--p-cond);
+  font-size: var(--p-fs-display);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .home-page .next-date-weekday {
+  color: var(--p-red-deep);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .home-page .next-info {
+  display: grid;
+  gap: var(--p-sp-2);
+  min-width: 0;
+}
+
+html[data-theme="press"] .home-page .next-name {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="press"] .home-page .next-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--p-sp-1) var(--p-sp-2);
+  margin: 0;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.6;
+}
+
+html[data-theme="press"] .home-page .next-when time {
+  color: var(--p-ink);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-base);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="press"] .home-page .next-dot {
+  color: var(--p-ink-38);
+}
+
+html[data-theme="press"] .home-page .next-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-sp-1) var(--p-sp-4);
+  margin: 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .home-page .next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-sp-3) var(--p-sp-4);
+  margin-top: var(--p-sp-2);
+}
+
+/* 空态：同一套编辑排版，不套卡片。 */
+/* 空态在版面上是「待稿」说明，不再套虚线框卡片。 */
+html[data-theme="press"] .home-page .next-empty {
+  gap: var(--p-sp-3);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  justify-items: start;
+  text-align: left;
+}
+
+html[data-theme="press"] .home-page .next-empty img {
+  width: 48px;
+  opacity: 0.32;
+  filter: grayscale(1);
+}
+
+html[data-theme="press"] .home-page .next-empty strong {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .home-page .next-empty p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--p-ink-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .home-page .next-facts {
+  display: grid;
+  gap: var(--p-sp-2);
+  width: 100%;
+  max-width: 460px;
+  margin: var(--p-sp-2) 0 0;
+  text-align: left;
+}
+
+html[data-theme="press"] .home-page .next-facts > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: var(--p-sp-3);
+  align-items: baseline;
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px dotted var(--p-rule);
+}
+
+html[data-theme="press"] .home-page .next-facts dt {
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="press"] .home-page .next-facts dd {
+  margin: 0;
+  color: var(--p-ink-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="press"] .home-page .next-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--p-sp-2) var(--p-sp-4);
+  margin-top: var(--p-sp-2);
+}
+
+/* 黑底提示条：整块墨黑，纸白正文，朱红方块项目符号。 */
+html[data-theme="press"] .home-page .first-visit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-sp-3);
+  min-width: 0;
+  padding: var(--p-sp-5);
+  border: 0;
+  border-radius: 0;
+  background: var(--p-ink);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .home-page .first-visit h3 {
+  margin: 0;
+  color: var(--p-paper);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .home-page .first-visit-intro {
+  margin: 0;
+  color: var(--p-paper-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-sm);
+  font-weight: 400;
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .home-page .first-visit-list {
+  display: grid;
+  gap: var(--p-sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--p-paper-72);
+  font-size: var(--p-fs-sm);
+  line-height: 1.7;
+}
+
+html[data-theme="press"] .home-page .first-visit-list li {
+  position: relative;
+  padding-left: var(--p-sp-4);
+}
+
+html[data-theme="press"] .home-page .first-visit-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 6px;
+  height: 6px;
+  background: var(--p-red);
+}
+
+html[data-theme="press"] .home-page .first-visit-contact {
+  display: grid;
+  gap: var(--p-sp-2);
+  margin-top: auto;
+  padding-top: var(--p-sp-3);
+  border-top: 1px solid var(--p-paper-line);
+}
+
+html[data-theme="press"] .home-page .first-visit-label {
+  color: var(--p-paper-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .home-page .first-visit-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--p-sp-1) var(--p-sp-4);
+}
+
+/* 黑底上的链接：纸白字 + 朱红下划线，保证对比度。 */
+html[data-theme="press"] .home-page .first-visit .text-link {
+  min-height: 32px;
+  color: var(--p-paper);
+  border-bottom-color: var(--p-red);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+}
+
+html[data-theme="press"] .home-page .first-visit .text-link:hover,
+html[data-theme="press"] .home-page .first-visit .text-link:focus-visible {
+  color: var(--p-red-ink);
+  border-bottom-color: var(--p-red-ink);
+}
+
+html[data-theme="press"] .home-page .first-visit-about {
+  margin-top: 0;
+}
+
+/* --------------------------------------------------------------------------
+   5. 探索区
+   三栏细线分栏，卡片退成「栏目」；朱红方块 + 牌面图标给编号感。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .home-page .home-section {
+  padding: var(--p-sp-6) var(--home-pad);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .home-page .explore-section {
+  border-top: 0;
+}
+
+html[data-theme="press"] .home-page .home-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--p-sp-2) var(--p-sp-5);
+  margin-bottom: var(--p-sp-5);
+  padding-bottom: var(--p-sp-2);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .home-page .home-section-head h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+/* 小节标题前的朱红方块（纯形状，不放文字）。 */
+html[data-theme="press"] .home-page .home-section-head h2::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--p-sp-2);
+  background: var(--p-red);
+  vertical-align: 0.28em;
+}
+
+html[data-theme="press"] .home-page .home-section-head > p {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-sm);
+  line-height: 1.6;
+}
+
+html[data-theme="press"] .home-page .explore-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: none;
+  gap: 0;
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .home-page .explore-card,
+html[data-theme="press"] .home-page .explore-leaderboard {
+  grid-row: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--p-sp-4);
+  min-height: 0;
+  padding: var(--p-sp-5);
+  border: 0;
+  border-left: 1px solid var(--p-rule);
+  border-radius: 0;
+  color: var(--p-ink);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: background 140ms ease;
+}
+
+html[data-theme="press"] .home-page .explore-card:first-child {
+  border-left: 0;
+}
+
+html[data-theme="press"] .home-page .explore-card:hover,
+html[data-theme="press"] .home-page .explore-card:focus-visible {
+  border-color: var(--p-rule);
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .home-page .explore-icon,
+html[data-theme="press"] .home-page .explore-leaderboard .explore-icon {
+  flex: none;
+  align-self: flex-start;
+  width: 56px;
+  height: 70px;
+  padding: 0;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  background: var(--p-paper-2);
+  box-shadow: 3px 3px 0 var(--p-ink);
+  transform: rotate(-4deg);
+  transition: transform 160ms ease;
+}
+
+html[data-theme="press"] .home-page .explore-card:hover .explore-icon {
+  transform: rotate(0deg);
+}
+
+html[data-theme="press"] .home-page .explore-icon img {
+  width: 74%;
+  height: 80%;
+  object-fit: contain;
+}
+
+html[data-theme="press"] .home-page .explore-icon.explore-rank {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+}
+
+html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i {
+  width: 10px;
+  border-radius: var(--p-radius);
+  background: var(--p-ink);
+}
+
+html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i:nth-child(1) {
+  height: 34px;
+}
+
+html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i:nth-child(2) {
+  height: 48px;
+  background: var(--p-red);
+}
+
+html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i:nth-child(3) {
+  height: 24px;
+}
+
+html[data-theme="press"] .home-page .explore-copy,
+html[data-theme="press"] .home-page .explore-leaderboard .explore-copy {
+  display: grid;
+  align-content: start;
+  align-self: stretch;
+  gap: var(--p-sp-1);
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+html[data-theme="press"] .home-page .explore-copy strong,
+html[data-theme="press"] .home-page .explore-leaderboard .explore-copy strong {
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .home-page .explore-copy small,
+html[data-theme="press"] .home-page .explore-leaderboard .explore-copy small {
+  max-width: 34ch;
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-sm);
+  line-height: 1.6;
+}
+
+html[data-theme="press"] .home-page .explore-arrow,
+html[data-theme="press"] .home-page .explore-leaderboard .explore-arrow {
+  position: static;
+  flex: none;
+  align-self: flex-start;
+  margin-left: auto;
+  color: var(--p-red);
+  font-size: var(--p-fs-lg);
+  transition: transform 160ms ease;
+}
+
+html[data-theme="press"] .home-page .explore-card:hover .explore-arrow {
+  transform: translateX(3px);
+}
+
+/* --------------------------------------------------------------------------
+   6. 公告区
+   纸色下沉带 + 左侧栏目名 / 右侧「头条」：宋体大标题、等宽 meta、朱红 LATEST。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .home-page .announcement-community {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  gap: var(--p-sp-7);
+  align-items: start;
+  background: var(--p-paper-3);
+  border-top: 0;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .home-page .announcement-intro h2 {
+  margin: 0 0 var(--p-sp-3);
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .home-page .announcement-intro h2::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--p-sp-2);
+  background: var(--p-red);
+  vertical-align: 0.28em;
+}
+
+html[data-theme="press"] .home-page .announcement-intro > p {
+  margin: 0 0 var(--p-sp-4);
+  color: var(--p-ink-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+html[data-theme="press"] .home-page .announcement-story {
+  min-width: 0;
+  padding: 0 0 0 var(--p-sp-6);
+  border: 0;
+  border-left: 1px solid var(--p-rule-strong);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="press"] .home-page .latest-badge {
+  padding: 3px var(--p-sp-2);
+  border-radius: 0;
+  color: var(--p-red-ink);
+  background: var(--p-red);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+}
+
+html[data-theme="press"] .home-page .announcement-story h3 {
+  margin: var(--p-sp-3) 0 var(--p-sp-2);
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="press"] .home-page .announcement-title-en {
+  margin: var(--p-sp-1) 0 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-cond);
+  font-size: var(--p-fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+html[data-theme="press"] .home-page .announcement-story .announcement-meta {
+  margin: 0;
+  color: var(--p-ink-55);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="press"] .home-page .announcement-story .announcement-content {
+  margin: var(--p-sp-4) 0 0;
+  color: var(--p-ink-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  line-height: 1.9;
+}
+
+html[data-theme="press"] .home-page .announcement-actions {
+  gap: var(--p-sp-3) var(--p-sp-5);
+  justify-content: flex-start;
+  margin-top: var(--p-sp-3);
+}
+
+html[data-theme="press"] .home-page .past-announcements {
+  margin-top: var(--p-sp-4);
+  padding-top: var(--p-sp-3);
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .home-page .past-announcements > summary {
+  color: var(--p-ink);
+  font-size: var(--p-fs-sm);
+  font-weight: 700;
+}
+
+html[data-theme="press"] .home-page .past-announcements > summary span {
+  color: var(--p-red-deep);
+  font-family: var(--p-mono);
+}
+
+html[data-theme="press"] .home-page .past-announcement-list > details {
+  border-top: 1px dashed var(--p-rule);
+}
+
+html[data-theme="press"] .home-page .news-empty {
+  min-height: 160px;
+  color: var(--p-ink-55);
+}
+
+html[data-theme="press"] .home-page .news-empty p {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--p-ink-55);
+  font-size: var(--p-fs-sm);
+  line-height: 1.8;
+}
+
+/* 空的「東」牌：从白底圆角贴纸改成纸面墨线方牌 + 朱红字。 */
+html[data-theme="press"] .home-page .news-empty > span {
+  width: 62px;
+  height: 76px;
+  margin-bottom: var(--p-sp-4);
+  border: 1px solid var(--p-rule-strong);
+  border-radius: var(--p-radius);
+  color: var(--p-red);
+  background: var(--p-paper-2);
+  box-shadow: 3px 3px 0 var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   7. 社群区
+   墨框图版 + 宋体正文；联系方式保留全部入口，图标改成方形墨线按钮。
+   -------------------------------------------------------------------------- */
+html[data-theme="press"] .home-page .community-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: var(--p-sp-7);
+  align-items: center;
+  border-top: 0;
+  border-bottom: 0;
+  background: var(--p-paper);
+}
+
+html[data-theme="press"] .home-page .community-image {
+  min-height: 320px;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: 0;
+  background: var(--p-paper-3);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+/* 图版角标（原站 7px 圆角药丸）改成等宽印刷签：墨框、纸面、12px。 */
+html[data-theme="press"] .home-page .community-image::after {
+  content: "BRISBANE · RIICHI · COMMUNITY";
+  top: auto;
+  right: var(--p-sp-3);
+  bottom: var(--p-sp-3);
+  padding: 3px var(--p-sp-2);
+  border: 1px solid var(--p-ink);
+  border-radius: var(--p-radius);
+  color: var(--p-ink);
+  background: var(--p-paper-2);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-theme="press"] .home-page .community-image img {
+  width: 46%;
+  max-height: 210px;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+html[data-theme="press"] .home-page .community-copy h2 {
+  margin: 0 0 var(--p-sp-3);
+  color: var(--p-ink);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-xl);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="press"] .home-page .community-copy > p {
+  margin: 0 0 var(--p-sp-4);
+  color: var(--p-ink-72);
+  font-family: var(--p-song);
+  font-size: var(--p-fs-base);
+  line-height: 1.9;
+}
+
+html[data-theme="press"] .home-page .community-contacts {
+  margin-top: var(--p-sp-4);
+  padding-top: var(--p-sp-4);
+  border-top: 1px solid var(--p-rule);
+}
+
+html[data-theme="press"] .home-page .community-contacts .contact-links {
+  gap: var(--p-sp-3);
+}
+
+html[data-theme="press"] .home-page .community-contacts .contact-link {
+  min-height: 40px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+html[data-theme="press"] .home-page .community-contacts .contact-link:hover,
+html[data-theme="press"] .home-page .community-contacts .contact-link:focus-visible {
+  background: transparent;
+}
+
+html[data-theme="press"] .home-page .community-contacts .contact-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--p-rule-strong);
+  border-radius: 0;
+  color: var(--p-ink);
+  background: var(--p-paper-2);
+  font-family: var(--p-mono);
+  font-size: var(--p-fs-xs);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .home-page .community-contacts .contact-link:hover .contact-icon,
+html[data-theme="press"] .home-page .community-contacts .contact-link:focus-visible .contact-icon {
+  color: var(--p-red-ink);
+  background: var(--p-red);
+  border-color: var(--p-red);
+}
+
+/* --------------------------------------------------------------------------
+   8. 响应式
+   本文件在 report/10-home.css 之后加载且选择器带属性前缀，特异性更高，
+   因此每个改过的区块都必须在这里补齐自己的断点，否则会盖掉原站移动端规则。
+   -------------------------------------------------------------------------- */
+
+/* 窄桌面 / 平板横屏：首屏与并列区块改单栏，导航条不受影响。 */
+@media (max-width: 1100px) {
+  html[data-theme="press"] .home-page .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--p-sp-5);
+    padding-bottom: var(--p-sp-5);
+  }
+
+  html[data-theme="press"] .home-page .home-hero-copy {
+    max-width: none;
+  }
+
+  html[data-theme="press"] .home-page .home-hero h1 {
+    font-size: var(--p-fs-2xl);
+    line-height: 0.92;
+  }
+
+  html[data-theme="press"] .home-page .home-hero-visual {
+    min-height: 220px;
+    max-width: 460px;
+    margin-inline: 0;
+  }
+
+  html[data-theme="press"] .home-page .hero-table-mark {
+    inset: 50% auto auto 30%;
+    width: 200px;
+  }
+
+  html[data-theme="press"] .home-page .hero-table-mark strong svg {
+    width: 72px;
+    height: 74px;
+  }
+
+  html[data-theme="press"] .home-page .hero-tile {
+    width: 54px;
+    height: 68px;
+  }
+
+  html[data-theme="press"] .home-page .hero-tile-east {
+    right: 4%;
+  }
+
+  html[data-theme="press"] .home-page .hero-tile-five {
+    left: auto;
+    right: 22%;
+    bottom: 4%;
+  }
+
+  html[data-theme="press"] .home-page .hero-stick {
+    right: 0;
+    bottom: 30%;
+    width: 104px;
+  }
+
+  html[data-theme="press"] .home-page .home-next {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--p-sp-5);
+  }
+
+  html[data-theme="press"] .home-page .explore-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-theme="press"] .home-page .explore-card,
+  html[data-theme="press"] .home-page .explore-leaderboard {
+    border-left: 0;
+    border-top: 1px solid var(--p-rule);
+    padding: var(--p-sp-4) 0;
+  }
+
+  html[data-theme="press"] .home-page .explore-card:first-child {
+    border-top: 0;
+  }
+
+  html[data-theme="press"] .home-page .announcement-community {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--p-sp-5);
+  }
+
+  html[data-theme="press"] .home-page .announcement-story {
+    padding: var(--p-sp-5) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--p-rule-strong);
+  }
+
+  html[data-theme="press"] .home-page .community-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--p-sp-5);
+  }
+
+  html[data-theme="press"] .home-page .community-image {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* 手机：20px 侧边距，首屏压缩，赛季条 3 项一行，黑底提示条通栏。 */
+@media (max-width: 760px) {
+  html[data-theme="press"] .home-page {
+    --home-pad: 0px;
+    border-radius: 0;
+  }
+
+  html[data-theme="press"] .home-page .home-hero {
+    gap: var(--p-sp-4);
+    padding: var(--p-sp-5) var(--home-pad) var(--p-sp-4);
+  }
+
+  html[data-theme="press"] .home-page .home-hero h1 {
+    margin-bottom: var(--p-sp-3);
+    font-size: var(--p-fs-2xl);
+    /* 0.94 时 390 宽三行压缩大写的上下行几乎贴合；提到 1.0 让行间有呼吸位。 */
+    line-height: 1;
+  }
+
+  html[data-theme="press"] .home-page .home-hero h1 span {
+    margin-top: var(--p-sp-1);
+  }
+
+  html[data-theme="press"] .home-page .home-hero-lead {
+    margin-bottom: var(--p-sp-4);
+    font-size: var(--p-fs-sm);
+    line-height: 1.8;
+  }
+
+  html[data-theme="press"] .home-page .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .home-page .hero-actions .home-button {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px var(--p-sp-2);
+    gap: var(--p-sp-1);
+    font-size: var(--p-fs-xs);
+  }
+
+  /* 静物带：印章缩小居中，两张牌留在两角，不再压住文字。 */
+  html[data-theme="press"] .home-page .home-hero-visual {
+    order: 2;
+    min-height: 0;
+    max-width: none;
+    aspect-ratio: 16 / 7;
+    max-height: 170px;
+    margin: var(--p-sp-2) 0 0;
+  }
+
+  html[data-theme="press"] .home-page .hero-table-mark {
+    inset: 50% auto auto 50%;
+    width: 126px;
+    transform: translate(-50%, -50%) rotate(-3deg);
+  }
+
+  html[data-theme="press"] .home-page .hero-table-mark strong svg {
+    width: 52px;
+    height: 54px;
+  }
+
+  html[data-theme="press"] .home-page .hero-tile {
+    width: 44px;
+    height: 56px;
+  }
+
+  html[data-theme="press"] .home-page .hero-tile-east {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: auto;
+  }
+
+  html[data-theme="press"] .home-page .hero-tile-five {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .home-page .hero-stick {
+    display: none;
+  }
+
+  /* 赛季条：赛季名一行、3 项数据一行（保留文字，不改成隐藏标题）。 */
+  html[data-theme="press"] .home-page .season-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--p-sp-2);
+    margin: 0;
+    padding: var(--p-sp-3) var(--home-pad);
+  }
+
+  html[data-theme="press"] .home-page .season-heading {
+    padding: 0 0 var(--p-sp-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--p-rule);
+  }
+
+  html[data-theme="press"] .home-page .season-heading h2 {
+    font-size: var(--p-fs-base);
+    letter-spacing: 0.04em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-theme="press"] .home-page .season-stats > div {
+    padding: 0 var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .home-page .season-stats > div:first-child {
+    padding-left: 0;
+  }
+
+  html[data-theme="press"] .home-page .season-stats dd {
+    font-size: var(--p-fs-xl);
+  }
+
+  html[data-theme="press"] .home-page .season-status {
+    gap: var(--p-sp-1);
+    font-size: var(--p-fs-base);
+  }
+
+  html[data-theme="press"] .home-page .season-status.is-active i {
+    width: 8px;
+    height: 8px;
+  }
+
+  html[data-theme="press"] .home-page .home-next {
+    gap: var(--p-sp-4);
+    padding: var(--p-sp-4) var(--home-pad);
+    scroll-margin-top: 88px;
+  }
+
+  html[data-theme="press"] .home-page .next-head h2 {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .home-page .next-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .home-page .next-date {
+    padding: 0 0 var(--p-sp-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--p-rule);
+  }
+
+  html[data-theme="press"] .home-page .next-date time {
+    display: flex;
+    align-items: baseline;
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .home-page .next-date-day {
+    font-size: var(--p-fs-2xl);
+  }
+
+  html[data-theme="press"] .home-page .next-actions {
+    display: grid;
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .home-page .next-actions .home-button {
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  html[data-theme="press"] .home-page .next-facts > div {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--p-sp-2);
+  }
+
+  html[data-theme="press"] .home-page .first-visit {
+    gap: var(--p-sp-2);
+    padding: var(--p-sp-4);
+  }
+
+  html[data-theme="press"] .home-page .home-section {
+    padding: var(--p-sp-5) var(--home-pad);
+  }
+
+  html[data-theme="press"] .home-page .home-section-head {
+    display: grid;
+    justify-content: start;
+    gap: var(--p-sp-1);
+    margin-bottom: var(--p-sp-4);
+  }
+
+  html[data-theme="press"] .home-page .home-section-head h2 {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .home-page .explore-card,
+  html[data-theme="press"] .home-page .explore-leaderboard {
+    gap: var(--p-sp-3);
+    padding: var(--p-sp-3) 0;
+  }
+
+  html[data-theme="press"] .home-page .explore-icon,
+  html[data-theme="press"] .home-page .explore-leaderboard .explore-icon {
+    width: 46px;
+    height: 58px;
+  }
+
+  html[data-theme="press"] .home-page .explore-icon.explore-rank {
+    gap: 3px;
+    padding: 8px 5px;
+  }
+
+  html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i {
+    width: 8px;
+  }
+
+  html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i:nth-child(1) {
+    height: 24px;
+  }
+
+  html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i:nth-child(2) {
+    height: 36px;
+  }
+
+  html[data-theme="press"] .home-page .explore-leaderboard .explore-icon.explore-rank i:nth-child(3) {
+    height: 16px;
+  }
+
+  html[data-theme="press"] .home-page .explore-copy strong,
+  html[data-theme="press"] .home-page .explore-leaderboard .explore-copy strong {
+    font-size: var(--p-fs-base);
+  }
+
+  html[data-theme="press"] .home-page .explore-copy small,
+  html[data-theme="press"] .home-page .explore-leaderboard .explore-copy small {
+    font-size: var(--p-fs-xs);
+    line-height: 1.55;
+  }
+
+  html[data-theme="press"] .home-page .explore-arrow,
+  html[data-theme="press"] .home-page .explore-leaderboard .explore-arrow {
+    align-self: center;
+    font-size: var(--p-fs-base);
+  }
+
+  html[data-theme="press"] .home-page .announcement-intro h2 {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .home-page .announcement-story h3 {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .home-page .announcement-title-en {
+    font-size: var(--p-fs-base);
+  }
+
+  html[data-theme="press"] .home-page .announcement-story .announcement-content {
+    font-size: var(--p-fs-sm);
+    line-height: 1.85;
+  }
+
+  html[data-theme="press"] .home-page .community-copy h2 {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .home-page .community-copy > p {
+    font-size: var(--p-fs-sm);
+    line-height: 1.85;
+  }
+
+  html[data-theme="press"] .home-page .community-image {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+}
+
+/* 320px 一档：只在最窄屏收紧内边距与统计项间距，不牺牲可读字号。 */
+@media (max-width: 400px) {
+  html[data-theme="press"] .home-page {
+    --home-pad: 0px;
+  }
+
+  html[data-theme="press"] .home-page .season-stats > div {
+    padding: 0 var(--p-sp-1);
+  }
+
+  html[data-theme="press"] .home-page .season-stats dt {
+    font-size: var(--p-fs-xs);
+    letter-spacing: 0.02em;
+  }
+
+  html[data-theme="press"] .home-page .season-stats dd {
+    font-size: var(--p-fs-lg);
+  }
+
+  html[data-theme="press"] .home-page .season-status {
+    font-size: var(--p-fs-sm);
+  }
+
+  html[data-theme="press"] .home-page .first-visit {
+    padding: var(--p-sp-3);
+  }
+
+  html[data-theme="press"] .home-page .next-date-day {
+    font-size: var(--p-fs-2xl);
+  }
+}
+
+/* 尊重「减少动态效果」。 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="press"] .home-page :is(.explore-card, .explore-icon, .explore-arrow) {
+    transition: none;
+  }
+}

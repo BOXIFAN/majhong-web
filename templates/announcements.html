@@ -21,7 +21,7 @@
           <div><strong>{{ announcement.title }}</strong><small>{{ t('announcement.published_by', date=announcement.created_at[:16], name=(announcement.author_name or t('home.system'))) }}</small></div>
           <div class="announcement-admin-actions">
             <a class="secondary-button" href="{{ url_for('announcement_edit', announcement_id=announcement.id) }}">{{ t('announcement.edit') }}</a>
-            <form method="post" action="{{ url_for('announcement_delete', announcement_id=announcement.id) }}" onsubmit="return confirm({{ t('announcement.delete_confirm', title=announcement.title)|tojson }});">
+            <form method="post" action="{{ url_for('announcement_delete', announcement_id=announcement.id) }}" data-confirm="{{ t('announcement.delete_confirm', title=announcement.title) }}">
               <button class="danger-button" type="submit">{{ t('announcement.delete') }}</button>
             </form>
           </div>

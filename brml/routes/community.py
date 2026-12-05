@@ -10,7 +10,6 @@ from brml.auth import login_required, role_required
 from brml.config import (
     DEFAULT_MEETUP_VENUE,
     MEETUP_DEFAULT_TITLE,
-    MEETUP_FEE_NOTE,
     MEETUP_MAP_URL,
     SITE_VERSION,
 )

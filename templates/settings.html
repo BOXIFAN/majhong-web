@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% from "_avatar.html" import render_avatar with context %}
+{% from "_title_badge.html" import title_badge %}
+{% block title %}{{ t('settings.title') }} · Brisbane Riichi{% endblock %}
+{% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/80-account.css', v=site_version) }}">{% endblock %}
+{% block content %}
+{% set role_label = roles[current_user.role] %}
+<div class="settings-page">
+  <nav class="player-back-nav" aria-label="{{ t('settings.back_profile') }}">
+    <a class="player-back" href="{{ url_for('player_profile', user_id=current_user.id) }}">
+      <span aria-hidden="true">←</span>{{ t('settings.back_profile') }}
+    </a>
+  </nav>
+
+  <section class="page-head settings-page-head">
+    <div>
+      <p class="eyebrow">{{ t('settings.eyebrow') }}</p>
+      <h1>{{ t('settings.title') }}</h1>
+      <p class="settings-subtitle">{{ t('settings.subtitle') }}</p>
+    </div>
+  </section>
+
+  <div class="settings-layout">
+    <nav class="settings-nav" aria-label="{{ t('settings.nav_aria') }}">
+      <a href="#profile"><span class="settings-nav-idx">01</span>{{ t('settings.tab_profile') }}</a>
+      <a href="#title"><span class="settings-nav-idx">02</span>{{ t('settings.tab_title') }}</a>
+      <a href="#appearance"><span class="settings-nav-idx">03</span>{{ t('settings.tab_theme') }}</a>
+      <a href="#account"><span class="settings-nav-idx">04</span>{{ t('settings.tab_account') }}</a>
+      <a href="#export"><span class="settings-nav-idx">05</span>{{ t('settings.tab_export') }}</a>
+    </nav>
+
+    <div class="settings-stack">
+      {# 01. 个人签名 #}
+      <section class="panel settings-card" id="profile">
+        <header class="settings-card-head">
+          <span class="settings-section-no" aria-hidden="true">01</span>
+          <div>
+            <h2>{{ t('settings.profile_title') }}</h2>
+            <p>{{ t('settings.profile_desc') }}</p>
+          </div>
+        </header>
+        <form class="form settings-form" method="post" action="{{ url_for('account_settings') }}">
+          <input type="hidden" name="section" value="profile">
+          <label class="settings-bio-field">
+            <span class="settings-field-row">
+              <span>{{ t('settings.bio_label') }}</span>
+              <span class="settings-char-count" data-bio-counter>{{ prefs.bio|length }} / {{ bio_limit }}</span>
+            </span>
+            <input
+              type="text"
+              name="bio"
+              value="{{ prefs.bio }}"
+              maxlength="{{ bio_limit }}"
+              placeholder="{{ t('settings.bio_placeholder') }}"
+              data-bio-input
+            >
+          </label>
+          <p class="settings-hint">{{ t('settings.bio_hint', limit=bio_limit) }}</p>
+          <div class="settings-actions">
+            <button class="button" type="submit">{{ t('settings.save_profile') }}</button>
+          </div>
+        </form>
+      </section>
+
+      {# 02. 称号展示 #}
+      <section class="panel settings-card" id="title">
+        <header class="settings-card-head">
+          <span class="settings-section-no" aria-hidden="true">02</span>
+          <div>
+            <h2>{{ t('settings.title_title') }}</h2>
+            <p>{{ t('settings.title_desc') }}</p>
+          </div>
+        </header>
+
+        <div class="settings-title-preview">
+          <span class="settings-meta-label">{{ t('settings.title_current_label') }}</span>
+          {% if current_title %}
+            <div class="settings-title-current">
+              {{ title_badge(current_title, 'is-lg') }}
+              <span class="settings-title-meaning">{{ title_description(current_title) }}</span>
+            </div>
+          {% else %}
+            <p class="settings-hint">{{ t('settings.title_none') }}</p>
+          {% endif %}
+        </div>
+
+        <form class="form settings-form" method="post" action="{{ url_for('account_settings') }}">
+          <input type="hidden" name="section" value="title">
+          <div class="settings-radio-list" role="radiogroup" aria-label="{{ t('settings.title_title') }}">
+            <label class="settings-radio-card">
+              <input type="radio" name="title_visibility" value="all"{% if prefs.title_visibility == 'all' %} checked{% endif %}>
+              <span class="settings-radio-body">
+                <strong>{{ t('settings.title_opt_all') }}</strong>
+                <small>{{ t('settings.title_opt_all_desc') }}</small>
+              </span>
+            </label>
+            <label class="settings-radio-card">
+              <input type="radio" name="title_visibility" value="profile_only"{% if prefs.title_visibility == 'profile_only' %} checked{% endif %}>
+              <span class="settings-radio-body">
+                <strong>{{ t('settings.title_opt_profile') }}</strong>
+                <small>{{ t('settings.title_opt_profile_desc') }}</small>
+              </span>
+            </label>
+            <label class="settings-radio-card">
+              <input type="radio" name="title_visibility" value="hidden"{% if prefs.title_visibility == 'hidden' %} checked{% endif %}>
+              <span class="settings-radio-body">
+                <strong>{{ t('settings.title_opt_hidden') }}</strong>
+                <small>{{ t('settings.title_opt_hidden_desc') }}</small>
+              </span>
+            </label>
+          </div>
+          <div class="settings-actions">
+            <button class="button" type="submit">{{ t('settings.save_title') }}</button>
+          </div>
+        </form>
+      </section>
+
+      {# 03. 外观主题 #}
+      <section class="panel settings-card" id="appearance">
+        <header class="settings-card-head">
+          <span class="settings-section-no" aria-hidden="true">03</span>
+          <div>
+            <h2>{{ t('settings.theme_title') }}</h2>
+            <p>{{ t('settings.theme_desc') }}</p>
+          </div>
+        </header>
+
+        <div class="theme-switch settings-theme-grid" aria-label="{{ t('theme.switch') }}">
+          <a
+            class="settings-theme-card{{ ' active' if theme == 'default' else '' }}"
+            href="{{ theme_switch_url('default') }}"
+            {% if theme == 'default' %}aria-current="true"{% endif %}
+          >
+            <span class="settings-theme-swatch is-mint" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <span class="settings-theme-meta">
+              <strong>{{ t('theme.name_default') }}</strong>
+              <small>{{ t('settings.theme_default_desc') }}</small>
+            </span>
+            {% if theme == 'default' %}
+              <span class="settings-theme-badge">{{ t('settings.theme_active') }}</span>
+            {% endif %}
+          </a>
+          <a
+            class="settings-theme-card{{ ' active' if theme == 'press' else '' }}"
+            href="{{ theme_switch_url('press') }}"
+            {% if theme == 'press' %}aria-current="true"{% endif %}
+          >
+            <span class="settings-theme-swatch is-press" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <span class="settings-theme-meta">
+              <strong>{{ t('theme.name_press') }}</strong>
+              <small>{{ t('settings.theme_press_desc') }}</small>
+            </span>
+            {% if theme == 'press' %}
+              <span class="settings-theme-badge">{{ t('settings.theme_active') }}</span>
+            {% endif %}
+          </a>
+        </div>
+      </section>
+
+      {# 04. 账号管理（账号信息与修改密码） #}
+      <section class="panel settings-card" id="account">
+        <header class="settings-card-head">
+          <span class="settings-section-no" aria-hidden="true">04</span>
+          <div>
+            <h2>{{ t('settings.account_title') }}</h2>
+            <p>{{ t('settings.account_desc') }}</p>
+          </div>
+        </header>
+
+        <div class="settings-account-summary">
+          <div class="settings-account-identity">
+            {{ render_avatar(current_user, cls='rank-avatar avatar-lg', initial_class=true) }}
+            <dl class="settings-account-meta">
+              <div>
+                <dt>{{ t('settings.account_name') }}</dt>
+                <dd>{{ current_user.display_name }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('settings.account_email') }}</dt>
+                <dd class="is-mono">{{ current_user.email }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('settings.account_role') }}</dt>
+                <dd>{{ role_label }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('settings.account_joined') }}</dt>
+                <dd class="is-mono">{{ current_user.created_at[:10] }}</dd>
+              </div>
+            </dl>
+          </div>
+          <a class="secondary-button" href="{{ url_for('account_avatar', next=url_for('account_settings') ~ '#account') }}">{{ t('settings.account_avatar_btn') }}</a>
+        </div>
+
+        <hr class="settings-divider">
+
+        <h3 class="settings-subhead">{{ t('settings.password_heading') }}</h3>
+        <form class="form settings-form settings-password-form" method="post" action="{{ url_for('account_password_update') }}">
+          <input type="hidden" name="verify_current" value="1">
+          <input type="hidden" name="next" value="{{ url_for('account_settings') }}#account">
+          <label>
+            {{ t('settings.current_password') }}
+            <input name="current_password" type="password" autocomplete="current-password" required>
+          </label>
+          <div class="settings-password-pair">
+            <label>
+              {{ t('player.new_password') }}
+              <input name="new_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+            </label>
+            <label>
+              {{ t('player.confirm_password') }}
+              <input name="confirm_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+            </label>
+          </div>
+          <p class="settings-hint">{{ t('player.password_requirements') }}</p>
+          <div class="settings-actions">
+            <button class="button" type="submit">{{ t('player.save_password') }}</button>
+          </div>
+        </form>
+      </section>
+
+      {# 05. 个人数据导出 #}
+      <section class="panel settings-card" id="export">
+        <header class="settings-card-head">
+          <span class="settings-section-no" aria-hidden="true">05</span>
+          <div>
+            <h2>{{ t('settings.export_title') }}</h2>
+            <p>{{ t('settings.export_desc') }}</p>
+          </div>
+        </header>
+
+        {% if total_matches > 0 %}
+          <p class="settings-export-summary">
+            {{ t('settings.export_summary', matches=total_matches, seasons=played_seasons|length) }}
+          </p>
+          <form class="form settings-export-form" method="get" action="{{ url_for('account_export') }}">
+            <label class="settings-export-select">
+              {{ t('settings.export_scope') }}
+              <select name="season_id">
+                <option value="">{{ t('settings.export_all_seasons') }} ({{ total_matches }})</option>
+                {% for season in played_seasons %}
+                  <option value="{{ season.id }}">{{ season.name }} ({{ season.matches }})</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button class="button" type="submit">{{ t('settings.export_button') }}</button>
+          </form>
+          <p class="settings-hint">{{ t('settings.export_columns_note') }}</p>
+        {% else %}
+          <div class="r-empty settings-export-empty">
+            <p>{{ t('settings.export_empty') }}</p>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var input = document.querySelector('[data-bio-input]');
+    var counter = document.querySelector('[data-bio-counter]');
+    if (!input || !counter) { return; }
+    var limit = input.maxLength || {{ bio_limit }};
+    function update() {
+      counter.textContent = input.value.length + ' / ' + limit;
+    }
+    input.addEventListener('input', update);
+    update();
+  })();
+</script>
+{% endblock %}

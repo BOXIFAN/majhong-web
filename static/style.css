@@ -113,16 +113,19 @@ a {
 }
 
 .brand-mark.logo-image {
-  overflow: hidden;
-  padding: 3px;
-  background: #fffefa;
+  overflow: visible;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 5px rgba(15, 118, 110, 0.16));
 }
 
 .brand-mark.logo-image img {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 11px;
+  border-radius: 0;
   object-fit: contain;
 }
 
@@ -135,6 +138,10 @@ a {
   width: 42px;
   height: 42px;
   border-radius: 13px;
+}
+
+.brand.compact .brand-mark.logo-image {
+  border-radius: 0;
 }
 
 .brand.compact strong {
@@ -174,7 +181,8 @@ p {
   background: rgba(15, 118, 110, 0.07);
 }
 
-.language-switch {
+.language-switch,
+.theme-switch {
   display: inline-flex;
   width: max-content;
   gap: 0;
@@ -186,7 +194,8 @@ p {
   overflow: hidden;
 }
 
-.language-switch a {
+.language-switch a,
+.theme-switch a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -200,12 +209,14 @@ p {
   transition: color 160ms ease, background 160ms ease;
 }
 
-.language-switch a:hover {
+.language-switch a:hover,
+.theme-switch a:hover {
   color: var(--brand-dark);
   background: rgba(15, 118, 110, 0.06);
 }
 
-.language-switch a.active {
+.language-switch a.active,
+.theme-switch a.active {
   color: white;
   background: var(--brand);
 }
@@ -233,6 +244,18 @@ p {
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: stretch;
+}
+
+.account-card-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.account-card-actions .logout-button {
+  justify-content: center;
+  text-align: center;
 }
 
 .account-avatar {
@@ -2778,7 +2801,8 @@ select:focus {
     border: 1px solid rgba(15, 118, 110, 0.1);
   }
 
-  .mobile-menu .language-switch {
+  .mobile-menu .language-switch,
+  .mobile-menu .theme-switch {
     justify-self: start;
   }
 
@@ -4664,42 +4688,6 @@ select:focus {
 
   .community-image {
     min-height: 280px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-page,
-  .home-page *,
-  .home-page *::before,
-  .home-page *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  .pie-ring {
-    --pie-grow: 360deg;
-    animation: none !important;
-  }
-
-  .radar-data,
-  .radar-median,
-  .trend-line {
-    stroke-dashoffset: 0;
-    animation: none !important;
-  }
-
-  .radar-data {
-    fill-opacity: 1;
-  }
-
-  .radar-node,
-  .radar-median,
-  .radar-median-node,
-  .trend-point {
-    opacity: 1;
-    animation: none !important;
   }
 }
 

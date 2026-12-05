@@ -179,10 +179,11 @@ function syncResponsiveDetails(event) {
 syncResponsiveDetails(mobileDetailsQuery);
 mobileDetailsQuery.addEventListener?.("change", syncResponsiveDetails);
 
-// 所有破坏性表单通过 data-confirm 复用同一套二次确认逻辑。
-document.querySelectorAll("[data-confirm]").forEach((button) => {
-  button.addEventListener("click", (event) => {
-    if (!window.confirm(button.dataset.confirm)) {
+// 所有破坏性操作通过 data-confirm 复用同一套二次确认逻辑（表单监听 submit，按钮/链接监听 click）。
+document.querySelectorAll("[data-confirm]").forEach((el) => {
+  const eventName = el.tagName === "FORM" ? "submit" : "click";
+  el.addEventListener(eventName, (event) => {
+    if (!window.confirm(el.dataset.confirm)) {
       event.preventDefault();
     }
   });
@@ -647,3 +648,163 @@ document.querySelectorAll("[data-back]").forEach((link) => {
     }
   });
 })();
+
+// 规则页与赛季详情页：目录滚动高亮、平滑定位与「回到顶部」按钮。
+(() => {
+  const page = document.querySelector(".rules-page");
+  if (!page) return;
+  const toc = page.querySelector(".rules-toc");
+  const tocTrack = page.querySelector(".rules-toc__items");
+  const links = Array.from(page.querySelectorAll('.rules-toc a[href^="#rule-"]'));
+  const sections = links
+    .map((link) => document.getElementById(link.getAttribute("href").slice(1)))
+    .filter(Boolean);
+  const backtop = page.querySelector("[data-rules-backtop]");
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let activeId = null;
+  let ticking = false;
+
+  function isCompact() {
+    return window.matchMedia("(max-width: 960px)").matches;
+  }
+
+  function setActive(id) {
+    if (!id || id === activeId) return;
+    activeId = id;
+    links.forEach((link) => {
+      const on = link.getAttribute("href") === `#${id}`;
+      link.classList.toggle("is-active", on);
+      if (on) {
+        link.setAttribute("aria-current", "true");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+    if (isCompact() && tocTrack) {
+      const current = tocTrack.querySelector("a.is-active");
+      if (current) {
+        const trackBox = tocTrack.getBoundingClientRect();
+        const currentBox = current.getBoundingClientRect();
+        const left = tocTrack.scrollLeft + (currentBox.left - trackBox.left)
+          - (tocTrack.clientWidth - currentBox.width) / 2;
+        tocTrack.scrollTo({ left: Math.max(0, left), behavior: reduce ? "auto" : "smooth" });
+      }
+    }
+  }
+
+  function updateActive() {
+    if (!sections.length) return;
+    const threshold = isCompact()
+      ? Math.max(toc ? toc.getBoundingClientRect().bottom + 16 : 0, window.innerHeight * 0.33)
+      : Math.min(window.innerHeight * 0.3, 280);
+    let current = sections[0].id;
+    for (let i = 0; i < sections.length; i += 1) {
+      if (sections[i].getBoundingClientRect().top <= threshold) {
+        current = sections[i].id;
+      } else {
+        break;
+      }
+    }
+    setActive(current);
+  }
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(() => {
+      ticking = false;
+      updateActive();
+      if (backtop) {
+        backtop.classList.toggle("is-visible", window.scrollY > 720);
+      }
+    });
+  }
+
+  links.forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const target = document.getElementById(link.getAttribute("href").slice(1));
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", link.getAttribute("href"));
+      }
+      setActive(target.id);
+    });
+  });
+
+  if (backtop) {
+    backtop.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      if (links[0]) links[0].focus({ preventScroll: true });
+    });
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  updateActive();
+  onScroll();
+})();
+
+// 登录与注册页共用的前端字段校验：由各页传入表单 id 与字段规则/本地化提示。
+window.BRMLAuthForm = function initAuthForm(formId, rules) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+  const fieldOf = (input) => input.closest(".auth-field");
+  function errorNode(input) {
+    const field = fieldOf(input);
+    if (!field) return null;
+    let node = field.querySelector(".r-field-error");
+    if (node) return node;
+    node = document.createElement("p");
+    node.className = "r-field-error";
+    node.id = `${input.id}-error`;
+    const hint = field.querySelector(".auth-field-hint");
+    field.insertBefore(node, hint || null);
+    return node;
+  }
+  function showError(input, message) {
+    input.classList.add("r-field-invalid");
+    input.setAttribute("aria-invalid", "true");
+    const node = errorNode(input);
+    if (node) node.textContent = message;
+  }
+  function clearError(input) {
+    input.classList.remove("r-field-invalid");
+    input.removeAttribute("aria-invalid");
+    const node = fieldOf(input)?.querySelector(".r-field-error");
+    if (node) node.remove();
+  }
+
+  const fields = rules.map((rule) => ({ rule, input: form.elements[rule.name] })).filter((item) => item.input);
+
+  form.addEventListener("submit", (event) => {
+    let firstInvalid = null;
+    fields.forEach(({ rule, input }) => {
+      clearError(input);
+      const val = rule.trim === false ? input.value : input.value.trim();
+      let message = "";
+      if (!val) {
+        message = rule.required;
+      } else if (rule.email && !emailPattern.test(val)) {
+        message = rule.email;
+      } else if (rule.minLength && val.length < rule.minLength) {
+        message = rule.minLengthMessage;
+      }
+      if (message) {
+        showError(input, message);
+        firstInvalid = firstInvalid || input;
+      }
+    });
+    if (firstInvalid) {
+      event.preventDefault();
+      firstInvalid.focus();
+    }
+  });
+
+  fields.forEach(({ input }) => {
+    input.addEventListener("input", () => clearError(input));
+  });
+};
