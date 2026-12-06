@@ -11,6 +11,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # DATABASE_PATH 允许托管环境把 SQLite 文件放到持久化磁盘；本地默认使用 instance/。
 DATABASE = Path(os.environ.get("DATABASE_PATH", BASE_DIR / "instance" / "mahjong.db"))
 SEED_DEMO_DATA = os.environ.get("SEED_DEMO_DATA", "false").lower() in {"1", "true", "yes", "on"}
+# 实验路由（如 /style-match）默认关闭，仅本地显式开启时注册。
+ENABLE_EXPERIMENTS = os.environ.get("ENABLE_EXPERIMENTS", "false").lower() in {"1", "true", "yes", "on"}
 
 # 这两个常量对应一次性数据迁移。更换默认管理员密码时必须同时更换迁移名称，
 # 否则已执行过旧迁移的数据库不会再次更新。
@@ -31,4 +33,4 @@ BOARD_MAX_REQUEST_BYTES = 26 * 1024 * 1024
 BOARD_STORAGE_BUDGET_MB = int(os.environ.get("BOARD_STORAGE_BUDGET_MB", "300"))
 
 # 网站版本；改版时同步更新即可（首页赛季条不再显示版本号，页脚统一展示）。
-SITE_VERSION = "v1.9.0"
+SITE_VERSION = "v1.10.0"

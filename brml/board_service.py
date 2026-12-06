@@ -19,7 +19,7 @@ from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from brml.db import database_path, get_db, query_one
+from brml.db import database_path, get_db, query_one, transaction
 from brml.config import BOARD_STORAGE_BUDGET_MB
 from brml.timeutils import now
 
@@ -229,38 +229,36 @@ def purge_post(post_id: int, *, actor_id: int | None, action: str = "post_delete
     与“软删除”不同，调用后数据库与磁盘都不再保留这条留言的任何内容，
     只写一条不含内容的审计记录。返回是否确实删除了记录。
     """
-    db = get_db()
-    post = db.execute(
-        "select id, user_id, image from board_posts where id = ?", (post_id,)
-    ).fetchone()
-    if not post:
-        return False
-    db.execute("delete from board_likes where post_id = ?", (post_id,))
-    db.execute("delete from board_comments where post_id = ?", (post_id,))
-    db.execute("delete from board_posts where id = ?", (post_id,))
-    log_deletion(action, post_id=post_id, author_id=post["user_id"], actor_id=actor_id)
-    db.commit()
+    with transaction() as db:
+        post = db.execute(
+            "select id, user_id, image from board_posts where id = ?", (post_id,)
+        ).fetchone()
+        if not post:
+            return False
+        db.execute("delete from board_likes where post_id = ?", (post_id,))
+        db.execute("delete from board_comments where post_id = ?", (post_id,))
+        db.execute("delete from board_posts where id = ?", (post_id,))
+        log_deletion(action, post_id=post_id, author_id=post["user_id"], actor_id=actor_id)
     delete_board_image(post["image"])
     return True
 
 
 def purge_comment(comment_id: int, *, actor_id: int | None, action: str = "comment_deleted") -> bool:
     """彻底删除一条评论（直接删除数据库行，不留软删除痕迹）。"""
-    db = get_db()
-    comment = db.execute(
-        "select id, post_id, user_id from board_comments where id = ?", (comment_id,)
-    ).fetchone()
-    if not comment:
-        return False
-    db.execute("delete from board_comments where id = ?", (comment_id,))
-    log_deletion(
-        action,
-        post_id=comment["post_id"],
-        comment_id=comment_id,
-        author_id=comment["user_id"],
-        actor_id=actor_id,
-    )
-    db.commit()
+    with transaction() as db:
+        comment = db.execute(
+            "select id, post_id, user_id from board_comments where id = ?", (comment_id,)
+        ).fetchone()
+        if not comment:
+            return False
+        db.execute("delete from board_comments where id = ?", (comment_id,))
+        log_deletion(
+            action,
+            post_id=comment["post_id"],
+            comment_id=comment_id,
+            author_id=comment["user_id"],
+            actor_id=actor_id,
+        )
     return True
 
 
@@ -316,14 +314,14 @@ def cleanup_expired_posts(sweep_min_age_seconds: int = ORPHAN_IMAGE_GRACE_SECOND
     if stale:
         ids = [row["id"] for row in stale]
         placeholders = ",".join("?" for _ in ids)
-        db.execute(f"delete from board_likes where post_id in ({placeholders})", ids)
-        db.execute(f"delete from board_comments where post_id in ({placeholders})", ids)
-        db.execute(f"delete from board_posts where id in ({placeholders})", ids)
-        for row in stale:
-            # 区分“到期自动清理”和历史软删除残留，便于日后排查。
-            action = "expired" if row["expires_at"] <= current else "purged_legacy_delete"
-            log_deletion(action, post_id=row["id"], author_id=row["user_id"], actor_id=None)
-        db.commit()
+        with transaction() as tx:
+            tx.execute(f"delete from board_likes where post_id in ({placeholders})", ids)
+            tx.execute(f"delete from board_comments where post_id in ({placeholders})", ids)
+            tx.execute(f"delete from board_posts where id in ({placeholders})", ids)
+            for row in stale:
+                # 区分“到期自动清理”和历史软删除残留，便于日后排查。
+                action = "expired" if row["expires_at"] <= current else "purged_legacy_delete"
+                log_deletion(action, post_id=row["id"], author_id=row["user_id"], actor_id=None)
         for row in stale:
             delete_board_image(row["image"])
     sweep_orphan_images(sweep_min_age_seconds)

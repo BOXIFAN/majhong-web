@@ -84,10 +84,10 @@ class MobileAppTests(unittest.TestCase):
         self.assertEqual(len(manifest["icons"]), 3)
         self.assertTrue(any(icon.get("purpose") == "maskable" for icon in manifest["icons"]))
 
-        sw_response = self.client.get("/app/sw.js")
-        self.assertEqual(sw_response.status_code, 200)
-        self.assertEqual(sw_response.headers["Service-Worker-Allowed"], "/app/")
-        self.assertIn("caches", sw_response.get_data(as_text=True))
+        with self.client.get("/app/sw.js") as sw_response:
+            self.assertEqual(sw_response.status_code, 200)
+            self.assertEqual(sw_response.headers["Service-Worker-Allowed"], "/app/")
+            self.assertIn("caches", sw_response.get_data(as_text=True))
 
     def test_icons_are_available(self) -> None:
         for name in (
@@ -97,8 +97,8 @@ class MobileAppTests(unittest.TestCase):
             "pwa/apple-touch-icon.png",
         ):
             with self.subTest(name=name):
-                response = self.client.get(f"/static/{name}")
-                self.assertEqual(response.status_code, 200)
+                with self.client.get(f"/static/{name}") as response:
+                    self.assertEqual(response.status_code, 200)
 
     # ----- 权限 -----
 

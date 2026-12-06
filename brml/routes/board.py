@@ -64,7 +64,8 @@ def _safe_back(fallback: str) -> str:
 def _days_left(expires_at: str) -> int:
     """返回距到期还剩多少天（向上取整，最小 0）。"""
     try:
-        remaining = datetime.strptime(expires_at, TIME_FORMAT) - datetime.utcnow()
+        expires = datetime.strptime(expires_at, TIME_FORMAT).replace(tzinfo=timezone.utc)
+        remaining = expires - datetime.now(timezone.utc)
     except (TypeError, ValueError):
         return 0
     return max(math.ceil(remaining.total_seconds() / 86400), 0)

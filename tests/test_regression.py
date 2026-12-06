@@ -219,10 +219,10 @@ class PublicPageSmokeTests(unittest.TestCase):
             self.assertEqual(avatar, "upload")
             self.assertEqual(avatar_upload, filename)
 
-        served = self.client.get(f"/avatars/{filename}")
-        self.assertEqual(served.status_code, 200)
-        self.assertLess(len(served.data), 1024 * 1024)
-        self.assertIn("image/jpeg", served.headers.get("Content-Type", ""))
+        with self.client.get(f"/avatars/{filename}") as served:
+            self.assertEqual(served.status_code, 200)
+            self.assertLess(len(served.data), 1024 * 1024)
+            self.assertIn("image/jpeg", served.headers.get("Content-Type", ""))
 
     def test_matches_page_filters_by_season(self) -> None:
         application.app.config["SEED_DEMO_DATA"] = True
@@ -495,6 +495,63 @@ class PublicPageSmokeTests(unittest.TestCase):
                 self.assertIn('class="rules-penalties"', html)
                 self.assertIn(long_policy, html)
                 self.assertNotIn("罚则内容 / Penalty Policy", html)
+
+    def test_experimental_routes_disabled_by_default_and_opt_in(self) -> None:
+        self.assertEqual(self.client.get("/style-match").status_code, 404)
+        exp_app = application.create_app(enable_experiments=True)
+        exp_app.config.update(TESTING=True, DATABASE_PATH=self.database)
+        with exp_app.test_client() as client:
+            # 未登录访问实验路由时应跳转登录页，而非 404。
+            response = client.get("/style-match")
+            self.assertEqual(response.status_code, 302)
+            self.assertIn("/login", response.headers["Location"])
+
+    def test_admin_can_edit_finance_transaction(self) -> None:
+        with sqlite3.connect(self.database) as db:
+            db.execute(
+                "update users set password_hash = ? where email = 'admin@example.com'",
+                (generate_password_hash("test-admin-password", method="pbkdf2:sha256"),),
+            )
+            db.execute(
+                "insert or replace into app_migrations (name, applied_at) values (?, 'test')",
+                (ADMIN_PASSWORD_MIGRATION,),
+            )
+            db.commit()
+        self.client.post(
+            "/login",
+            data={"email": "admin@example.com", "password": "test-admin-password"},
+        )
+        create = self.client.post(
+            "/admin/finance/create",
+            data={
+                "kind": "expense",
+                "category": "venue",
+                "description": "Initial venue fee",
+                "amount": "120.50",
+                "occurred_at": "2026-09-01",
+            },
+        )
+        self.assertEqual(create.status_code, 302)
+        with sqlite3.connect(self.database) as db:
+            tx_id = db.execute("select id from transactions order by id desc limit 1").fetchone()[0]
+
+        edit = self.client.post(
+            f"/admin/finance/{tx_id}/edit",
+            data={
+                "kind": "expense",
+                "category": "equipment",
+                "description": "Updated mat set",
+                "amount": "180.00",
+                "occurred_at": "2026-09-02",
+            },
+        )
+        self.assertEqual(edit.status_code, 302)
+        with sqlite3.connect(self.database) as db:
+            row = db.execute(
+                "select category, description, amount, occurred_at from transactions where id = ?",
+                (tx_id,),
+            ).fetchone()
+        self.assertEqual(row, ("equipment", "Updated mat set", 180.0, "2026-09-02"))
 
 
 class ScoringRegressionTests(unittest.TestCase):

@@ -6,7 +6,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-from brml.config import ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_MIGRATION, DATABASE, DEFAULT_MEETUP_VENUE
+from brml.config import ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_MIGRATION, DEFAULT_MEETUP_VENUE
 from brml.db import database_path, ensure_database_initialized, get_db
 from brml.timeutils import now
 
@@ -134,17 +134,15 @@ def ensure_meetups_tables() -> None:
         )
         """
     )
-    columns = {row["name"] for row in db.execute("pragma table_info(meetups)").fetchall()}
-    if "signup_deadline" not in columns:
-        db.execute("alter table meetups add column signup_deadline text")
-    if "venue" not in columns:
-        db.execute(
-            "alter table meetups add column venue text not null default 'UPC · 8 Gillingham Street, QLD 4102'"
-        )
-    if "archived_at" not in columns:
-        db.execute("alter table meetups add column archived_at text")
-    if "archived_by" not in columns:
-        db.execute("alter table meetups add column archived_by integer")
+    _ensure_column(db, "meetups", "signup_deadline", "signup_deadline text")
+    _ensure_column(
+        db,
+        "meetups",
+        "venue",
+        "venue text not null default 'UPC · 8 Gillingham Street, QLD 4102'",
+    )
+    _ensure_column(db, "meetups", "archived_at", "archived_at text")
+    _ensure_column(db, "meetups", "archived_by", "archived_by integer")
     # 调研报告 P1-7：活动详情 H1 只有日期。补一个可选的活动名与人数上限，
     # 旧记录保持 null，模板层回退到「周六例行对局」这类默认文案。
     _ensure_column(db, "meetups", "title", "title text")
@@ -362,9 +360,7 @@ def ensure_transactions_table() -> None:
         )
         """
     )
-    columns = {row["name"] for row in db.execute("pragma table_info(transactions)").fetchall()}
-    if "deleted_at" not in columns:
-        db.execute("alter table transactions add column deleted_at text")
+    _ensure_column(db, "transactions", "deleted_at", "deleted_at text")
     db.commit()
 
 
@@ -378,10 +374,8 @@ def _backfill_board_image_sizes(db) -> None:
         from PIL import Image
     except Exception:  # pragma: no cover - Pillow 缺失时跳过
         return
-    from flask import current_app
 
-    database_path = Path(current_app.config.get("DATABASE_PATH", DATABASE))
-    directory = database_path.parent / "board_uploads"
+    directory = database_path().parent / "board_uploads"
     rows = db.execute(
         "select id, image from board_posts"
         " where image is not null and (image_width is null or image_height is null)"

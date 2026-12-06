@@ -14,7 +14,7 @@ from flask import flash, g, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash
 
 from brml.auth import role_required
-from brml.db import query_all, query_one, transaction
+from brml.db import query_one, transaction
 from brml.i18n import TRANSLATIONS, translate
 from brml.match_service import current_season, invalidate_current_season_cache, list_seasons
 from brml.rules import DEFAULT_RULES, FIELD_LABELS, RULE_LABELS, normalize_rules, parse_rules_form

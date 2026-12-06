@@ -13,7 +13,7 @@ from brml.config import (
     MEETUP_MAP_URL,
     SITE_VERSION,
 )
-from brml.db import execute, get_db, query_all, query_one
+from brml.db import execute, query_all, query_one, transaction
 from brml.i18n import translate
 from brml.match_service import current_season
 from brml.meetup_service import (
@@ -336,12 +336,11 @@ def register_routes(app) -> None:
         if not meetup:
             flash(translate("meetup.missing"), "error")
             return redirect(url_for("meetups"))
-        db = get_db()
-        cursor = db.execute(
-            "delete from meetup_signups where meetup_id = ? and user_id = ?",
-            (meetup_id, g.user["id"]),
-        )
-        db.commit()
+        with transaction() as db:
+            cursor = db.execute(
+                "delete from meetup_signups where meetup_id = ? and user_id = ?",
+                (meetup_id, g.user["id"]),
+            )
         if cursor.rowcount:
             flash(translate("meetup2.cancel_success"), "success")
         else:
@@ -369,10 +368,9 @@ def register_routes(app) -> None:
         if not meetup:
             flash(translate("meetup.missing"), "error")
             return redirect(url_for("meetups"))
-        db = get_db()
-        db.execute("delete from meetup_signups where meetup_id = ?", (meetup_id,))
-        db.execute("delete from meetups where id = ?", (meetup_id,))
-        db.commit()
+        with transaction() as db:
+            db.execute("delete from meetup_signups where meetup_id = ?", (meetup_id,))
+            db.execute("delete from meetups where id = ?", (meetup_id,))
         flash(translate("meetup.deleted_success"), "success")
         return redirect(url_for("meetups"))
 

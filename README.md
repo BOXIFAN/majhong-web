@@ -178,6 +178,8 @@ DATABASE_PATH=/tmp/mahjong.db flask --app app run --debug
 SEED_DEMO_DATA=true flask --app app init-db
 ```
 
+实验性路由（如 `/style-match`）默认关闭，仅在本地显式设置 `ENABLE_EXPERIMENTS=true` 时注册。
+
 demo 数据会额外初始化：
 
 - 裁判用户：`wangc@example.com` / `demo1234`

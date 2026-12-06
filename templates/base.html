@@ -23,6 +23,7 @@
     {% endif %}
     {{ nav_item(['leaderboard', 'player_profile'], url_for('leaderboard'), t('nav.leaderboard')) }}
     {{ nav_item(['honours', 'honours_admin'], url_for('honours'), t('nav.honours')) }}
+    {{ nav_item(['recap', 'season_recap', 'recap_index', 'season_recap_index'], '/recap', t('nav.recap') if t('nav.recap') != 'nav.recap' else ('Season Almanac' if locale == 'en' else '赛季总刊')) }}
     {{ nav_item(['matches', 'match_detail'], url_for('matches'), t('nav.matches')) }}
     {{ nav_item(['seasons', 'season_detail', 'season_new', 'season_edit'], url_for('seasons'), t('nav.rules')) }}
     {{ nav_item(['meetups', 'meetup_detail'], url_for('meetups'), t('nav.meetups')) }}
@@ -155,6 +156,7 @@
               <nav class="site-footer-links" aria-label="{{ t('footer.nav') }}">
                 {{ footer_link(url_for('leaderboard'), t('nav.leaderboard')) }}
                 {{ footer_link(url_for('honours'), t('nav.honours')) }}
+                {{ footer_link('/recap', t('nav.recap') if t('nav.recap') != 'nav.recap' else ('Season Almanac' if locale == 'en' else '赛季总刊')) }}
                 {{ footer_link(url_for('matches'), t('nav.matches')) }}
                 {{ footer_link(url_for('meetups'), t('nav.meetups')) }}
                 {{ footer_link(url_for('seasons'), t('nav.rules')) }}

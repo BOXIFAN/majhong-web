@@ -1,0 +1,1174 @@
+{% extends "base.html" %}
+{% from "_avatar.html" import render_avatar with context %}
+
+{% macro rt(key, zh, en) -%}
+  {%- set v = t(key) -%}
+  {{- v if v != key else (en if locale == 'en' else zh) -}}
+{%- endmacro %}
+
+{% macro fmt_pt(val) -%}
+  {%- if val is not none -%}
+    {{- ('+' if val > 0 else '') ~ ('%.1f'|format(val)) -}}
+  {%- else -%}—{%- endif -%}
+{%- endmacro %}
+
+{% macro fmt_int(val) -%}
+  {%- if val is not none -%}
+    {{- '{:,}'.format(val|int) -}}
+  {%- else -%}—{%- endif -%}
+{%- endmacro %}
+
+{% macro fmt_pct(val) -%}
+  {%- if val is not none -%}
+    {{- '%.1f%%'|format(val) -}}
+  {%- else -%}—{%- endif -%}
+{%- endmacro %}
+
+{% macro seat_tile_glyph(seat) -%}
+  {%- if seat == 'east' -%}
+    <img src="{{ url_for('static', filename='mj-east.svg') }}" alt="" class="recap-seat-svg">
+  {%- elif seat == 'south' -%}
+    <img src="{{ url_for('static', filename='mj-south.svg') }}" alt="" class="recap-seat-svg">
+  {%- elif seat == 'west' -%}
+    <svg class="recap-seat-svg is-glyph" viewBox="0 0 36 44" aria-hidden="true">
+      <text x="18" y="30" text-anchor="middle" font-family="'Songti SC','Noto Serif SC',serif" font-size="24" font-weight="800" fill="currentColor">西</text>
+    </svg>
+  {%- elif seat == 'north' -%}
+    <svg class="recap-seat-svg is-glyph" viewBox="0 0 36 44" aria-hidden="true">
+      <text x="18" y="30" text-anchor="middle" font-family="'Songti SC','Noto Serif SC',serif" font-size="24" font-weight="800" fill="currentColor">北</text>
+    </svg>
+  {%- else -%}
+    <span class="recap-seat-char">?</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro streak_val(item) -%}
+  {%- if item is mapping -%}
+    {{- item.get('count', item.get('length', item.get('value', 0))) -}}
+  {%- elif item is not none -%}
+    {{- item -}}
+  {%- else -%}0{%- endif -%}
+{%- endmacro %}
+
+{% block title %}{{ rt('recap.page_title', '赛季总刊', 'Season Almanac') }}{% if selected_season %} · {{ selected_season.name }}{% endif %} · Brisbane Riichi{% endblock %}
+{% block report_css %}<link rel="stylesheet" href="{{ url_for('static', filename='report/58-recap.css', v=site_version) }}">{% endblock %}
+
+{% block content %}
+<div class="recap-page" data-recap-page data-locale="{{ locale }}">
+  {% if not selected_season or not almanac %}
+    <section class="panel r-empty recap-empty-hero">
+      <img src="{{ url_for('static', filename=theme_logo) }}" alt="">
+      <strong>{{ rt('recap.no_season_title', '暂无可回顾的赛季', 'No Seasons Available Yet') }}</strong>
+      <p>{{ rt('recap.no_season_desc', '待新赛季开赛并录入对局后，赛季总刊与个人专属战报将自动刊印。', 'Once a season opens and matches are recorded, the Season Almanac and Personal Recap will appear here.') }}</p>
+      <div class="status-actions">
+        <a class="button" href="{{ url_for('leaderboard') }}">{{ t('nav.leaderboard') }}</a>
+        <a class="secondary-button" href="{{ url_for('seasons') }}">{{ t('nav.rules') }}</a>
+      </div>
+    </section>
+  {% else %}
+    {% set s = almanac.season %}
+    {% set ov = almanac.overview %}
+    {% set is_archived = (s.status == 'archived') %}
+    {% set is_active = (s.status == 'active') %}
+
+    {# ====================================================================
+       ACT 1 · 刊头揭幕 (Editorial Masthead & Hero Cover)
+       ==================================================================== #}
+    <header class="recap-masthead" data-reveal>
+      <div class="recap-masthead-meta">
+        <span class="recap-issue-tag">
+          <span class="recap-issue-dot{% if is_active %} is-live{% endif %}" aria-hidden="true"></span>
+          <span>BRML ALMANAC · {{ s.name }}</span>
+        </span>
+        <span class="recap-issue-dates">
+          {{ s.start_date or '—' }}
+          {% if s.end_date %} — {{ s.end_date }}{% else %} — {{ rt('recap.ongoing', '进行中', 'Present') }}{% endif %}
+          {% if s.required_matches %}
+            <span class="recap-sep" aria-hidden="true">·</span>
+            <span>{{ rt('recap.req_matches_prefix', '决赛门槛', 'Finals Req.') }} {{ s.required_matches }} {{ rt('recap.unit_games', '半庄', 'hanchan') }}</span>
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="recap-masthead-main">
+        <div class="recap-masthead-copy">
+          <p class="eyebrow">{{ rt('recap.kicker', 'BRISBANE RIICHI · 赛季终刊与个人战报', 'BRISBANE RIICHI · SEASON ALMANAC & WRAPPED') }}</p>
+          <h1 class="recap-hero-title">
+            <span class="recap-hero-title-main">{{ s.name }}</span>
+            <span class="recap-hero-title-sub">{{ rt('recap.hero_sub', '赛季总刊', 'Season Almanac') }}</span>
+          </h1>
+          <p class="recap-hero-lead">
+            {{ rt('recap.hero_lead', '全景回顾本季每一场半庄的积分冲线、荣耀杯座、俱乐部奇闻与属于你的个人麻将年度档案。', 'Every hanchan, points swing, trophy, club record, and your personalized season wrapped in one publication.') }}
+          </p>
+        </div>
+
+        <div class="recap-masthead-aside">
+          {% if is_archived %}
+            <div class="recap-seal is-archived" data-recap-seal aria-label="{{ rt('recap.seal_archived', '封存档案', 'ARCHIVED EDITION') }}">
+              <span class="recap-seal-ring">
+                <span class="recap-seal-top">BRML ARCHIVE</span>
+                <strong class="recap-seal-main">{{ rt('recap.seal_archived_short', '封存终刊', 'ARCHIVED') }}</strong>
+                <span class="recap-seal-bot">{{ s.end_date or s.start_date or '' }}</span>
+              </span>
+            </div>
+          {% else %}
+            <div class="recap-seal is-live" data-recap-seal aria-label="{{ rt('recap.seal_live', '进行中赛季', 'LIVE SEASON') }}">
+              <span class="recap-seal-ring">
+                <span class="recap-seal-top"><i class="recap-live-pulse" aria-hidden="true"></i> LIVE ISSUE</span>
+                <strong class="recap-seal-main">{{ rt('recap.seal_live_short', '热战连载', 'IN PLAY') }}</strong>
+                <span class="recap-seal-bot">{{ s.start_date or '' }}</span>
+              </span>
+            </div>
+          {% endif %}
+
+          {% if seasons and seasons|length > 1 %}
+            <div class="recap-season-picker">
+              <label for="recap-season-select">{{ rt('recap.switch_season', '切换赛季刊号', 'Edition / Season') }}</label>
+              <span class="recap-select-wrap">
+                <select id="recap-season-select" data-season-select>
+                  {% for item in seasons %}
+                    <option value="/seasons/{{ item.id }}/recap{% if selected_player_id %}?player_id={{ selected_player_id }}{% endif %}"{% if item.id == s.id %} selected{% endif %}>
+                      {{ item.name }}{% if item.status == 'active' %} ({{ rt('recap.status_active', '进行中', 'Live') }}){% endif %}
+                    </option>
+                  {% endfor %}
+                </select>
+              </span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <dl class="recap-kpi-ribbon" aria-label="{{ rt('recap.overview_aria', '赛季核心数据', 'Season Overview KPIs') }}">
+        <div class="recap-kpi">
+          <dt>{{ rt('recap.kpi_matches', '总半庄数', 'Matches') }}</dt>
+          <dd data-recap-countup>{{ fmt_int(ov.total_matches) }}</dd>
+          <span class="recap-kpi-sub">{{ rt('recap.kpi_matches_sub', '场正式对局', 'recorded games') }}</span>
+        </div>
+        <div class="recap-kpi">
+          <dt>{{ rt('recap.kpi_players', '参战牌手', 'Players') }}</dt>
+          <dd data-recap-countup>{{ fmt_int(ov.total_players) }}</dd>
+          <span class="recap-kpi-sub">{{ rt('recap.kpi_players_sub', '位登台竞技', 'competitors') }}</span>
+        </div>
+        <div class="recap-kpi">
+          <dt>{{ rt('recap.kpi_days', '开赛天数', 'Match Days') }}</dt>
+          <dd data-recap-countup>{{ fmt_int(ov.total_play_days) }}</dd>
+          <span class="recap-kpi-sub">{{ rt('recap.kpi_days_sub', '个热血雀日', 'active days') }}</span>
+        </div>
+        <div class="recap-kpi">
+          <dt>{{ rt('recap.kpi_avg_top', '一位均点', 'Avg 1st Score') }}</dt>
+          <dd data-recap-countup>{{ fmt_int(ov.avg_top_score) }}</dd>
+          <span class="recap-kpi-sub">{{ rt('recap.kpi_avg_top_sub', '夺冠参考线', 'winning benchmark') }}</span>
+        </div>
+        <div class="recap-kpi is-accent">
+          <dt>{{ rt('recap.kpi_busts', '击飞次数', 'Busts (Tobi)') }}</dt>
+          <dd data-recap-countup>{{ fmt_int(ov.bust_count) }}</dd>
+          <span class="recap-kpi-sub">
+            {% if ov.penalty_count %}{{ rt('recap.kpi_penalties_inline', '罚分', 'Penalties') }}: {{ ov.penalty_count }}{% else %}{{ rt('recap.kpi_clean_season', '全季无罚分', 'Zero penalties') }}{% endif %}
+          </span>
+        </div>
+      </dl>
+    </header>
+
+    {% if ov.total_matches == 0 %}
+      <section class="panel r-empty recap-no-matches">
+        <strong>{{ rt('recap.no_matches_title', '本赛季尚无完赛记录', 'No Matches Recorded Yet') }}</strong>
+        <p>{{ rt('recap.no_matches_desc', '一旦本赛季录入第一场半庄，冲线图、荣耀殿堂与个人战报就会立刻生成。', 'As soon as the first hanchan is recorded for this season, the race chart, honours, and personal wrapped will unlock automatically.') }}</p>
+        <div class="status-actions">
+          <a class="button" href="{{ url_for('leaderboard', season_id=s.id) }}">{{ t('nav.leaderboard') }}</a>
+          <a class="secondary-button" href="{{ url_for('matches', season_id=s.id) }}">{{ t('nav.matches') }}</a>
+        </div>
+      </section>
+    {% else %}
+
+    {# ====================================================================
+       STICKY PLAYER SWITCHER BAR
+       ==================================================================== #}
+    <nav class="recap-switcher" aria-label="{{ rt('recap.switcher_aria', '切换个人战报选手', 'Switch Personal Recap Player') }}" data-recap-switcher>
+      <div class="recap-switcher-inner">
+        <div class="recap-switcher-control">
+          <label class="recap-switcher-label" for="recap-player-select">
+            <span class="recap-switcher-badge">WRAPPED</span>
+            <span>{{ rt('recap.switch_player_label', '切换战报选手', 'Personal Recap') }}</span>
+          </label>
+          <span class="recap-select-wrap is-player">
+            <select id="recap-player-select" data-player-select>
+              <option value="">{{ rt('recap.choose_player', '— 选择牌手查看个人战报 —', '— Select a player —') }}</option>
+              {% for p in almanac.players %}
+                <option value="{{ p.user_id }}"{% if selected_player_id and p.user_id == selected_player_id %} selected{% endif %}>
+                  #{{ p.rank }} {{ p.display_name }} ({{ fmt_pt(p.total_points) }} pt · {{ p.matches }}{{ rt('recap.unit_g_short', '局', 'g') }})
+                </option>
+              {% endfor %}
+            </select>
+          </span>
+        </div>
+
+        <div class="recap-switcher-actions">
+          {% if current_user %}
+            {% set me_in_season = almanac.players | selectattr('user_id', 'equalto', current_user.id) | list %}
+            {% if me_in_season %}
+              <button type="button" class="recap-pill-btn is-me" data-pick-player="{{ current_user.id }}">
+                {{ rt('recap.my_recap_btn', '我的本季战报', 'My Recap') }}
+              </button>
+            {% endif %}
+          {% endif %}
+          <a class="recap-pill-btn is-jump" href="#personal-recap">
+            {{ rt('recap.jump_personal', '直达个人战报', 'Personal Wrapped') }} <span aria-hidden="true">↓</span>
+          </a>
+          <button type="button" class="recap-pill-btn is-poster" data-open-poster{% if not personal %} disabled{% endif %}>
+            <span aria-hidden="true">✦</span> {{ rt('recap.export_poster_short', '导出战报图', 'Poster PNG') }}
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    {# ====================================================================
+       ACT 2 · 赛季群雄冲线图 (Interactive Animated Season Race Chart)
+       ==================================================================== #}
+    <section class="panel recap-act recap-race-act" id="season-race" aria-labelledby="recap-race-title" data-reveal>
+      <div class="recap-act-head">
+        <div>
+          <p class="eyebrow">ACT 02 · {{ rt('recap.act2_kicker', '赛季走势', 'SEASON RACE') }}</p>
+          <h2 id="recap-race-title">{{ rt('recap.act2_title', '赛季群雄冲线图', 'Championship Points Race') }}</h2>
+          <p class="recap-act-desc">{{ rt('recap.act2_desc', '前四名牌手与当前聚焦选手的全季累计积分曲线；滑动或悬停图表可逐局查看排名走势。', 'Cumulative rank points for the Top 4 contenders and the selected player. Hover or drag across the timeline to inspect any game.') }}</p>
+        </div>
+        <div class="recap-act-tools">
+          <button type="button" class="secondary-button recap-replay-btn" data-replay-race>
+            <span aria-hidden="true">▶</span> {{ rt('recap.replay_race', '重播冲线', 'Replay Race') }}
+          </button>
+        </div>
+      </div>
+
+      <div class="recap-race-legend" data-race-legend role="list">
+        {% for s_item in almanac.race.series %}
+          <button type="button" class="recap-race-chip is-slot-{{ s_item.color_slot }}{% if s_item.is_selected %} is-selected{% endif %}" data-race-series-btn="{{ s_item.user_id }}" role="listitem">
+            <i class="recap-race-swatch" aria-hidden="true"></i>
+            <span class="recap-race-chip-rank">#{{ s_item.rank }}</span>
+            <strong>{{ s_item.display_name }}</strong>
+            <span class="recap-race-chip-pt">{{ fmt_pt(s_item.final_points) }}</span>
+          </button>
+        {% endfor %}
+      </div>
+
+      <div class="recap-chart-stage" data-race-stage>
+        <svg class="recap-race-svg" viewBox="0 0 920 380" role="img" aria-label="{{ rt('recap.act2_aria', '赛季累计积分冲线折线图', 'Animated season cumulative points race chart') }}" data-race-svg></svg>
+        <div class="recap-chart-tooltip" data-race-tooltip hidden aria-live="polite"></div>
+      </div>
+    </section>
+
+    {# ====================================================================
+       ACT 3 · 荣耀殿堂 (Hall of Honours & Podium)
+       ==================================================================== #}
+    <section class="recap-act recap-honours-act" id="hall-of-honours" aria-labelledby="recap-honours-title" data-reveal>
+      <div class="recap-act-head">
+        <div>
+          <p class="eyebrow">ACT 03 · {{ rt('recap.act3_kicker', '荣耀殿堂', 'HALL OF HONOURS') }}</p>
+          <h2 id="recap-honours-title">{{ rt('recap.act3_title', '四强领奖台与双杯归属', 'Podium & Season Trophies') }}</h2>
+        </div>
+        <a class="r-link" href="{{ url_for('honours', season_id=s.id) }}">{{ rt('recap.view_full_honours', '查看历届荣誉墙', 'Full Honours Archive') }} →</a>
+      </div>
+
+      {# Top 4 Podium Ledger #}
+      {% if almanac.podium %}
+        <div class="recap-podium-grid">
+          {% for p in almanac.podium %}
+            <article class="panel recap-podium-card is-rank-{{ p.rank }}{% if selected_player_id == p.user_id %} is-focused{% endif %}" data-reveal-item style="--stagger: {{ loop.index0 }}">
+              <div class="recap-podium-top">
+                <span class="recap-podium-rank">{{ '%02d'|format(p.rank) }}</span>
+                {% if p.title_text %}
+                  <span class="r-title" title="{{ p.title_desc or '' }}">{{ p.title_text }}</span>
+                {% endif %}
+              </div>
+              <div class="recap-podium-id">
+                {{ render_avatar(p, cls='recap-avatar is-md', href=url_for('player_profile', user_id=p.user_id)) }}
+                <div class="recap-podium-name">
+                  <a href="{{ url_for('player_profile', user_id=p.user_id) }}">{{ p.display_name }}</a>
+                  <small>{{ p.matches }} {{ rt('recap.unit_games', '半庄', 'hanchan') }} · {{ rt('recap.avg_place_short', '均顺', 'Avg') }} {{ '%.2f'|format(p.avg_place) }}</small>
+                </div>
+              </div>
+              <div class="recap-podium-score">
+                <strong class="{{ 'is-pos' if p.total_points >= 0 else 'is-neg' }}" data-recap-countup>{{ fmt_pt(p.total_points) }}</strong>
+                <span>PT</span>
+              </div>
+              <div class="recap-podium-foot">
+                <span>{{ rt('recap.first_rate_short', '一位率', '1st') }} <b>{{ fmt_pct(p.first_rate) }}</b></span>
+                <span>{{ rt('recap.fourth_rate_short', '四位率', '4th') }} <b>{{ fmt_pct(p.fourth_rate) }}</b></span>
+                <button type="button" class="recap-inline-pick" data-pick-player="{{ p.user_id }}">{{ rt('recap.inspect_btn', '看战报', 'Recap') }} →</button>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {# Trophy Showcase: Championship Cup (Gold Foil Confetti Canvas) + Yakitori Cup (Ember Wobble) #}
+      <div class="recap-trophies-grid">
+        <article class="recap-trophy is-champion" data-confetti-card>
+          <canvas class="recap-confetti-canvas" data-confetti-canvas aria-hidden="true"></canvas>
+          <div class="recap-trophy-sheen" aria-hidden="true"></div>
+          <div class="recap-trophy-head">
+            <div>
+              <span class="recap-trophy-kicker">CHAMPIONSHIP CUP</span>
+              <h3>{{ rt('honours.champion_cup', '冠军杯', 'Championship Cup') }}</h3>
+            </div>
+            <span class="recap-trophy-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 13v4M9 21h6M10 17h4"/></svg>
+            </span>
+          </div>
+          {% if almanac.honours.champion %}
+            {% set champ = almanac.honours.champion %}
+            <div class="recap-trophy-winner">
+              {{ render_avatar(champ, cls='recap-avatar is-lg', href=url_for('player_profile', user_id=champ.user_id)) }}
+              <div>
+                <a class="recap-trophy-name" href="{{ url_for('player_profile', user_id=champ.user_id) }}">{{ champ.display_name }}</a>
+                <p class="recap-trophy-sub">{{ s.name }} · {{ rt('recap.champion_label', '赛季桂冠得主', 'Season Champion') }}</p>
+              </div>
+            </div>
+          {% else %}
+            <p class="recap-trophy-pending">{{ rt('honours.pending', '虚位以待 · 决赛决出', 'Pending Finals') }}</p>
+          {% endif %}
+        </article>
+
+        <article class="recap-trophy is-yakitori" data-yakitori-card>
+          <div class="recap-trophy-head">
+            <div>
+              <span class="recap-trophy-kicker">YAKITORI CUP</span>
+              <h3>{{ rt('honours.yakitori_cup', '烧鸡杯', 'Yakitori Cup') }}</h3>
+            </div>
+            <span class="recap-trophy-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 21c3.3 0 6-2.6 6-5.9 0-2.4-1.4-4.4-3.4-5.4V6a2.6 2.6 0 1 0-5.2 0v3.7C7.4 10.7 6 12.7 6 15.1 6 18.4 8.7 21 12 21Z"/><path d="M9.5 6h5"/></svg>
+            </span>
+          </div>
+          {% if almanac.honours.yakitori %}
+            {% set yaki = almanac.honours.yakitori %}
+            <div class="recap-trophy-winner">
+              {{ render_avatar(yaki, cls='recap-avatar is-lg', href=url_for('player_profile', user_id=yaki.user_id)) }}
+              <div>
+                <a class="recap-trophy-name" href="{{ url_for('player_profile', user_id=yaki.user_id) }}">{{ yaki.display_name }}</a>
+                <p class="recap-trophy-sub">{{ s.name }} · {{ rt('recap.yakitori_label', '炉火纯青 · 特别荣誉', 'Yakitori Honouree') }}</p>
+              </div>
+            </div>
+          {% else %}
+            <p class="recap-trophy-pending">{{ rt('honours.pending', '虚位以待 · 赛季揭晓', 'Pending Season End') }}</p>
+          {% endif %}
+        </article>
+      </div>
+
+      {# Single-Game High / Low / Bust King Strip #}
+      <div class="panel recap-records-strip">
+        <div class="recap-record-cell">
+          <span class="recap-record-kicker">{{ rt('honours.highest_title', '单局最高打点', 'Single-Game High') }}</span>
+          {% if almanac.honours.highest %}
+            {% set hi = almanac.honours.highest %}
+            <strong class="recap-record-num is-pos" data-recap-countup>{{ fmt_int(hi.final_score) }}</strong>
+            <div class="recap-record-meta">
+              {{ render_avatar(hi, cls='recap-avatar is-xs') }}
+              <a href="{{ url_for('player_profile', user_id=hi.user_id) }}">{{ hi.display_name }}</a>
+              {% if hi.played_at %}<small>{{ hi.played_at[:10] }}</small>{% endif %}
+            </div>
+            {% if almanac.honours.top_scores and almanac.honours.top_scores|length > 1 %}
+              <div class="recap-top3-mini">
+                {% for entry in almanac.honours.top_scores[:3] %}
+                  <span>#{{ loop.index }} {{ fmt_int(entry.final_score) }} · {{ entry.display_name }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% else %}
+            <strong class="recap-record-num">—</strong>
+          {% endif %}
+        </div>
+
+        <div class="recap-record-cell">
+          <span class="recap-record-kicker">{{ rt('honours.lowest_title', '单局最低点', 'Single-Game Low') }}</span>
+          {% if almanac.honours.lowest %}
+            {% set lo = almanac.honours.lowest %}
+            <strong class="recap-record-num is-neg">{{ fmt_int(lo.final_score) }}</strong>
+            <div class="recap-record-meta">
+              {{ render_avatar(lo, cls='recap-avatar is-xs') }}
+              <a href="{{ url_for('player_profile', user_id=lo.user_id) }}">{{ lo.display_name }}</a>
+              {% if lo.played_at %}<small>{{ lo.played_at[:10] }}</small>{% endif %}
+            </div>
+          {% else %}
+            <strong class="recap-record-num">—</strong>
+          {% endif %}
+        </div>
+
+        <div class="recap-record-cell">
+          <span class="recap-record-kicker">{{ rt('honours.busted_title', '击飞王 / 被飞王', 'Most Busts') }}</span>
+          {% if almanac.honours.bust %}
+            {% set bst = almanac.honours.bust %}
+            <strong class="recap-record-num">{{ bst.busts }}<small>{{ rt('honours.unit_busts', '次', '×') }}</small></strong>
+            <div class="recap-record-meta">
+              {{ render_avatar(bst, cls='recap-avatar is-xs') }}
+              <a href="{{ url_for('player_profile', user_id=bst.user_id) }}">{{ bst.display_name }}</a>
+            </div>
+          {% else %}
+            <strong class="recap-record-num">0</strong>
+            <p class="recap-record-note">{{ rt('honours.busted_none', '本季暂无击飞记录', 'No busts recorded') }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {# ====================================================================
+       ACT 4 · 个人专属赛季战报 (Personal Season Wrapped — STAR OF THE SHOW)
+       ==================================================================== #}
+    <section class="recap-act recap-personal-act" id="personal-recap" aria-labelledby="recap-personal-title" data-personal-root data-reveal>
+      <div class="recap-act-head">
+        <div>
+          <p class="eyebrow">ACT 04 · {{ rt('recap.act4_kicker', '个人赛季战报', 'PERSONAL SEASON WRAPPED') }}</p>
+          <h2 id="recap-personal-title">{{ rt('recap.act4_title', '个人专属赛季档案', 'Your Season Story') }}</h2>
+        </div>
+        <div class="recap-poster-controls" data-poster-controls{% if not personal %} hidden{% endif %}>
+          <div class="recap-skin-toggle" role="group" aria-label="{{ rt('recap.poster_skin_aria', '选择海报风格', 'Poster Theme') }}">
+            <button type="button" class="recap-skin-pill is-active" data-poster-skin="press" aria-pressed="true">{{ rt('recap.skin_press', '报刊米白', 'Press') }}</button>
+            <button type="button" class="recap-skin-pill" data-poster-skin="parlour" aria-pressed="false">{{ rt('recap.skin_parlour', '暗夜雀桌', 'Parlour') }}</button>
+          </div>
+          <button type="button" class="button recap-export-btn" data-open-poster>
+            <span aria-hidden="true">✦</span> {{ rt('recap.export_poster', '导出我的战报图 (PNG)', 'Export Poster (PNG)') }}
+          </button>
+        </div>
+      </div>
+
+      <div class="recap-personal-body" data-personal-body>
+        {% if not personal %}
+          <div class="panel recap-personal-empty">
+            <h3>{{ rt('recap.pick_player_title', '选择一位牌手，拆封个人赛季战报', 'Choose a Player to Unwrap Their Season') }}</h3>
+            <p>{{ rt('recap.pick_player_desc', '点击下方任意选手，或使用顶部「切换战报选手」下拉栏，即可立刻查看 3D 翻牌人格、积分过山车、玄学起家、宿敌图谱并导出专属战报图。', 'Pick any player below or use the player switcher above to explore their 3D reveal cards, rollercoaster curve, seat fate, table rivals, and downloadable PNG poster.') }}</p>
+            <div class="recap-quick-picks">
+              {% for p in almanac.players[:8] %}
+                <button type="button" class="recap-quick-pick" data-pick-player="{{ p.user_id }}">
+                  {{ render_avatar(p, cls='recap-avatar is-xs') }}
+                  <span>#{{ p.rank }} {{ p.display_name }}</span>
+                </button>
+              {% endfor %}
+            </div>
+          </div>
+        {% else %}
+          {% set pp = personal.player %}
+          {% set ps = personal.summary %}
+          {% set pv = personal.volatility %}
+          {% set pd = personal.days %}
+          {% set pst = personal.streaks %}
+          {% set psf = personal.seat_fate %}
+          {% set pex = personal.extremes %}
+          {% set prel = personal.relationships %}
+          {% set prad = personal.radar %}
+          {% set pstm = personal.stamina %}
+
+          {# 4a · Personal Hero Banner #}
+          <article class="panel recap-p-banner">
+            <div class="recap-p-banner-top">
+              <div class="recap-p-id">
+                {{ render_avatar(pp, cls='recap-avatar is-xl', href=pp.profile_url or url_for('player_profile', user_id=pp.user_id)) }}
+                <div class="recap-p-meta">
+                  <div class="recap-p-badges">
+                    <span class="recap-rank-pill">#{{ pp.rank }} / {{ pp.total_players }}</span>
+                    {% if pp.percentile is not none %}
+                      <span class="recap-pct-pill">{{ rt('recap.beat_pct_pre', '超越本季', 'Beat') }} {{ '%.0f'|format(pp.percentile) }}% {{ rt('recap.beat_pct_suf', '牌手', 'of players') }}</span>
+                    {% endif %}
+                    {% if pp.finals_qualified %}
+                      <span class="r-status is-open">{{ rt('recap.finals_qualified', '晋级决赛线', 'Finals Qualified') }}</span>
+                    {% endif %}
+                    {% if pp.title_text %}
+                      <span class="r-title" title="{{ pp.title_desc or '' }}">{{ pp.title_text }}</span>
+                    {% endif %}
+                  </div>
+                  <h3 class="recap-p-name">
+                    <a href="{{ pp.profile_url or url_for('player_profile', user_id=pp.user_id) }}">{{ pp.display_name }}</a>
+                  </h3>
+                  <p class="recap-p-quickstats">
+                    <span>{{ ps.matches }} {{ rt('recap.unit_games', '半庄', 'hanchan') }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ rt('recap.avg_place_label', '平均顺位', 'Avg Place') }} <b>{{ '%.2f'|format(ps.avg_place) }}</b></span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ rt('recap.avg_score_label', '均点', 'Avg Score') }} <b>{{ fmt_int(ps.avg_score) }}</b></span>
+                    <span aria-hidden="true">·</span>
+                    <a class="r-link" href="{{ pp.profile_url or url_for('player_profile', user_id=pp.user_id) }}">{{ rt('recap.full_profile', '完整档案', 'Full Profile') }} →</a>
+                  </p>
+                </div>
+              </div>
+
+              <div class="recap-p-total">
+                <span class="recap-p-total-label">{{ rt('recap.season_total_pt', '本季总积分', 'Season Total') }}</span>
+                <strong class="recap-p-total-val {{ 'is-pos' if ps.total_points >= 0 else 'is-neg' }}" data-recap-countup>{{ fmt_pt(ps.total_points) }}</strong>
+                <span class="recap-p-total-unit">RANK POINTS</span>
+              </div>
+            </div>
+
+            {# Placement Distribution Stacked Bar #}
+            <div class="recap-place-bar-wrap" aria-label="{{ rt('recap.place_dist_aria', '顺位分布', 'Placement Distribution') }}">
+              <div class="recap-place-bar">
+                <span class="recap-place-seg is-p1" style="width: {{ ps.first_rate }}%" title="1st: {{ fmt_pct(ps.first_rate) }}"></span>
+                <span class="recap-place-seg is-p2" style="width: {{ ps.second_rate }}%" title="2nd: {{ fmt_pct(ps.second_rate) }}"></span>
+                <span class="recap-place-seg is-p3" style="width: {{ ps.third_rate }}%" title="3rd: {{ fmt_pct(ps.third_rate) }}"></span>
+                <span class="recap-place-seg is-p4" style="width: {{ ps.fourth_rate }}%" title="4th: {{ fmt_pct(ps.fourth_rate) }}"></span>
+              </div>
+              <div class="recap-place-legend">
+                <span><i class="is-p1"></i>1{{ rt('recap.unit_place', '位', 'st') }} <b>{{ ps.first_count }}</b> ({{ fmt_pct(ps.first_rate) }})</span>
+                <span><i class="is-p2"></i>2{{ rt('recap.unit_place', '位', 'nd') }} <b>{{ ps.second_count }}</b> ({{ fmt_pct(ps.second_rate) }})</span>
+                <span><i class="is-p3"></i>3{{ rt('recap.unit_place', '位', 'rd') }} <b>{{ ps.third_count }}</b> ({{ fmt_pct(ps.third_rate) }})</span>
+                <span><i class="is-p4"></i>4{{ rt('recap.unit_place', '位', 'th') }} <b>{{ ps.fourth_count }}</b> ({{ fmt_pct(ps.fourth_rate) }})</span>
+              </div>
+            </div>
+
+            {% if pv and pv.verdict %}
+              <blockquote class="recap-verdict">
+                <span class="recap-verdict-mark" aria-hidden="true">“</span>
+                <p>{{ pv.verdict }}</p>
+              </blockquote>
+            {% endif %}
+          </article>
+
+          {# 4b · 3 张 3D 麻将翻牌揭晓卡 #}
+          <div class="recap-flip-section" data-flip-group>
+            <div class="recap-subhead">
+              <div>
+                <p class="eyebrow">{{ rt('recap.flip_kicker', '三张赛季密牌', 'THREE REVEAL TILES') }}</p>
+                <h3>{{ rt('recap.flip_title', '翻牌揭晓：牌风 · 方位 · 日内耐力', 'Flip to Reveal: Style · Seat Fate · Stamina') }}</h3>
+              </div>
+              <button type="button" class="secondary-button recap-flip-all-btn" data-flip-all>
+                {{ rt('recap.flip_all', '全部翻开 / 复位', 'Flip All Tiles') }}
+              </button>
+            </div>
+
+            <div class="recap-flip-grid">
+              {# Tile 1: Heartbeat & Archetype #}
+              <div class="recap-flip-card" data-flip-card tabindex="0" role="button" aria-pressed="false" aria-label="{{ rt('recap.tile1_aria', '翻转查看心跳指数与牌风人格', 'Flip to reveal Heartbeat Index and Playstyle Archetype') }}">
+                <div class="recap-flip-inner">
+                  <div class="recap-flip-face recap-flip-back">
+                    <span class="recap-tile-corner">I · STYLE</span>
+                    <div class="recap-tile-emblem" aria-hidden="true">發</div>
+                    <strong>{{ rt('recap.tile1_back', '心跳指数 & 牌风人格', 'Heartbeat & Archetype') }}</strong>
+                    <span class="recap-tile-tap">{{ rt('recap.tap_reveal', '点击翻开', 'Tap to reveal') }}</span>
+                  </div>
+                  <div class="recap-flip-face recap-flip-front">
+                    <div class="recap-tile-head">
+                      <span>01 · {{ rt('recap.tile1_head', '牌风人格', 'PLAYSTYLE') }}</span>
+                      <span class="recap-tile-hint">{{ rt('recap.tap_flip', '点击翻转', 'Flip') }}</span>
+                    </div>
+                    {% set hb = (pv.heartbeat_score if pv and pv.heartbeat_score is not none else 0) %}
+                    <div class="recap-hb-wrap">
+                      <svg class="recap-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+                        <circle class="recap-ring-track" cx="50" cy="50" r="40"></circle>
+                        <circle class="recap-ring-fill is-hb" cx="50" cy="50" r="40" style="--ring-pct: {{ [hb, 100]|min }}"></circle>
+                      </svg>
+                      <div class="recap-ring-center">
+                        <strong>{{ '%.0f'|format(hb) }}</strong>
+                        <small>BPM</small>
+                      </div>
+                    </div>
+                    <h4 class="recap-tile-title">{{ pv.archetype_title if pv else '—' }}</h4>
+                    <p class="recap-tile-desc">{{ pv.archetype_tagline if pv else '' }}</p>
+                    <div class="recap-tile-kv">
+                      <span>{{ rt('recap.score_std', '得点波动', 'Score σ') }} <b>{{ fmt_int(pv.score_std) if pv else '—' }}</b></span>
+                      <span>{{ rt('recap.pts_std', 'PT波动', 'PT σ') }} <b>{{ '%.1f'|format(pv.points_std) if pv and pv.points_std is not none else '—' }}</b></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {# Tile 2: Seat Fate #}
+              <div class="recap-flip-card" data-flip-card tabindex="0" role="button" aria-pressed="false" aria-label="{{ rt('recap.tile2_aria', '翻转查看玄学起家方位', 'Flip to reveal Seat Fate') }}">
+                <div class="recap-flip-inner">
+                  <div class="recap-flip-face recap-flip-back">
+                    <span class="recap-tile-corner">II · WIND</span>
+                    <div class="recap-tile-emblem" aria-hidden="true">東</div>
+                    <strong>{{ rt('recap.tile2_back', '玄学起家方位', 'Seat Fate') }}</strong>
+                    <span class="recap-tile-tap">{{ rt('recap.tap_reveal', '点击翻开', 'Tap to reveal') }}</span>
+                  </div>
+                  <div class="recap-flip-face recap-flip-front">
+                    <div class="recap-tile-head">
+                      <span>02 · {{ rt('recap.tile2_head', '玄学起家', 'SEAT FATE') }}</span>
+                      <span class="recap-tile-hint">{{ rt('recap.tap_flip', '点击翻转', 'Flip') }}</span>
+                    </div>
+                    {% if psf and psf.has_data %}
+                      {% set lucky = psf.lucky_seat %}
+                      {% set cursed = psf.cursed_seat %}
+                      <div class="recap-seat-duel">
+                        {% if lucky %}
+                          {% set l_seat = lucky.seat if lucky is mapping else lucky %}
+                          <div class="recap-seat-box is-lucky">
+                            <span class="recap-seat-badge">{{ rt('recap.lucky_seat', '天选起家', 'Lucky Seat') }}</span>
+                            <div class="recap-seat-tile">{{ seat_tile_glyph(l_seat) }}</div>
+                            <strong>{{ lucky.label if lucky is mapping and lucky.label else l_seat }}</strong>
+                            {% if lucky is mapping and lucky.avg_points is not none %}
+                              <small>{{ fmt_pt(lucky.avg_points) }} pt</small>
+                            {% endif %}
+                          </div>
+                        {% endif %}
+                        {% if cursed %}
+                          {% set c_seat = cursed.seat if cursed is mapping else cursed %}
+                          <div class="recap-seat-box is-cursed">
+                            <span class="recap-seat-badge">{{ rt('recap.cursed_seat', '受难席位', 'Cursed Seat') }}</span>
+                            <div class="recap-seat-tile">{{ seat_tile_glyph(c_seat) }}</div>
+                            <strong>{{ cursed.label if cursed is mapping and cursed.label else c_seat }}</strong>
+                            {% if cursed is mapping and cursed.avg_points is not none %}
+                              <small>{{ fmt_pt(cursed.avg_points) }} pt</small>
+                            {% endif %}
+                          </div>
+                        {% endif %}
+                      </div>
+                      <div class="recap-seat-mini-grid">
+                        {% for r in psf.rows %}
+                          <div class="recap-seat-mini">
+                            <span>{{ r.label or r.seat }}</span>
+                            <b>{{ fmt_pt(r.avg_points) if r.games else '—' }}</b>
+                            <small>{{ r.games }}{{ rt('recap.unit_g_short', '局', 'g') }}</small>
+                          </div>
+                        {% endfor %}
+                      </div>
+                    {% else %}
+                      <div class="recap-tile-empty">
+                        <p>{{ rt('recap.seat_no_data', '本季尚无记录起家方位的数据', 'No seat-order data recorded this season') }}</p>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              {# Tile 3: Session Stamina (Game 1 vs Follow-Up) #}
+              <div class="recap-flip-card" data-flip-card tabindex="0" role="button" aria-pressed="false" aria-label="{{ rt('recap.tile3_aria', '翻转查看日内耐力与续战表现', 'Flip to reveal Session Stamina') }}">
+                <div class="recap-flip-inner">
+                  <div class="recap-flip-face recap-flip-back">
+                    <span class="recap-tile-corner">III · STAMINA</span>
+                    <div class="recap-tile-emblem is-red" aria-hidden="true">中</div>
+                    <strong>{{ rt('recap.tile3_back', '日内耐力 · 首局 vs 续战', 'Session Stamina') }}</strong>
+                    <span class="recap-tile-tap">{{ rt('recap.tap_reveal', '点击翻开', 'Tap to reveal') }}</span>
+                  </div>
+                  <div class="recap-flip-face recap-flip-front">
+                    <div class="recap-tile-head">
+                      <span>03 · {{ rt('recap.stamina_kicker', '日内耐力', 'SESSION STAMINA') }}</span>
+                      <span class="recap-tile-hint">{{ rt('recap.tap_flip', '点击翻转', 'Flip') }}</span>
+                    </div>
+                    {% if pstm %}
+                      {% set st_val = pstm.stamina_score if pstm.has_followup else (pstm.first_positive_rate if pstm.first_positive_rate is not none else 0) %}
+                      <div class="recap-hb-wrap">
+                        <svg class="recap-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+                          <circle class="recap-ring-track" cx="50" cy="50" r="40"></circle>
+                          <circle class="recap-ring-fill is-sim" cx="50" cy="50" r="40" style="--ring-pct: {{ [st_val, 100]|min }}"></circle>
+                        </svg>
+                        <div class="recap-ring-center">
+                          {% if pstm.has_followup %}
+                            <strong>{{ pstm.stamina_score }}</strong>
+                            <small>{{ rt('recap.stamina_score_label', '耐力值', 'STAMINA') }}</small>
+                          {% else %}
+                            <strong>{{ '%.0f'|format(pstm.first_positive_rate) }}%</strong>
+                            <small>{{ rt('recap.stamina_first_pos_label', '首局正分', 'G1 POS') }}</small>
+                          {% endif %}
+                        </div>
+                      </div>
+                      <h4 class="recap-tile-title">{{ pstm.archetype_title }}</h4>
+                      <p class="recap-tile-desc">{{ pstm.archetype_tagline }}</p>
+                      <div class="recap-tile-kv">
+                        <span>{{ rt('recap.stamina_first_avg', '首局均PT', 'Game 1 avg') }} <b>{{ fmt_pt(pstm.first_avg_points) }}</b></span>
+                        {% if pstm.has_followup %}
+                          <span>{{ rt('recap.stamina_later_avg', '续战均PT', 'Game 2+ avg') }} <b>{{ fmt_pt(pstm.later_avg_points) }}</b></span>
+                        {% else %}
+                          <span>{{ rt('recap.stamina_days', '出勤日', 'Play days') }} <b>{{ pstm.total_days }}</b></span>
+                        {% endif %}
+                      </div>
+                      {% if pstm.has_followup %}
+                        <p class="recap-tile-footnote">{{ rt('recap.stamina_max_day', '单日最多', 'Max / day') }} {{ pstm.max_day_games }} {{ rt('recap.unit_games', '半庄', 'hanchan') }} · {{ pstm.multi_game_days }} {{ rt('recap.unit_multi_days', '个连战日', 'multi-game days') }}</p>
+                      {% endif %}
+                    {% else %}
+                      <div class="recap-tile-empty">
+                        <p>{{ rt('recap.stamina_no_data', '暂无日内耐力数据', 'No session stamina data yet') }}</p>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {# 4c · 赛季积分过山车曲线 (Personal Cumulative Curve) #}
+          <article class="panel recap-curve-card">
+            <div class="recap-subhead">
+              <div>
+                <p class="eyebrow">{{ rt('recap.curve_kicker', '个人积分走势', 'ROLLERCOASTER CURVE') }}</p>
+                <h3>{{ rt('recap.curve_title', '赛季积分过山车曲线', 'Cumulative Points Rollercoaster') }}</h3>
+              </div>
+              <div class="recap-curve-anchors-legend">
+                {% if personal.curve and personal.curve.anchors %}
+                  {% if personal.curve.anchors.peak %}
+                    <span class="recap-anchor-pill is-peak">{{ rt('recap.anchor_peak', '最高峰', 'Peak') }}: {{ fmt_pt(personal.curve.anchors.peak.cumulative) }} (#{{ personal.curve.anchors.peak.game_no }})</span>
+                  {% endif %}
+                  {% if personal.curve.anchors.trough %}
+                    <span class="recap-anchor-pill is-trough">{{ rt('recap.anchor_trough', '最低谷', 'Trough') }}: {{ fmt_pt(personal.curve.anchors.trough.cumulative) }} (#{{ personal.curve.anchors.trough.game_no }})</span>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </div>
+            <div class="recap-curve-stage" data-personal-curve-stage>
+              <svg class="recap-curve-svg" viewBox="0 0 860 310" role="img" aria-label="{{ rt('recap.curve_aria', '个人赛季累计积分曲线图', 'Personal cumulative points curve') }}" data-personal-curve-svg></svg>
+              <div class="recap-chart-tooltip" data-personal-curve-tooltip hidden aria-live="polite"></div>
+            </div>
+          </article>
+
+          {# 4d · 最爽的一天 vs 最痛的一天 #}
+          <div class="recap-days-grid">
+            <article class="panel recap-day-card is-best">
+              <div class="recap-day-head">
+                <span class="recap-day-kicker">{{ rt('recap.best_day', '最爽的一天', 'BEST MATCH DAY') }}</span>
+                <span class="recap-day-date">{{ pd.best_day.date if pd and pd.best_day else '—' }}</span>
+              </div>
+              {% if pd and pd.best_day %}
+                <div class="recap-day-score is-pos">{{ fmt_pt(pd.best_day.net_points) }} <small>pt</small></div>
+                <p class="recap-day-meta">
+                  {{ pd.best_day.games }} {{ rt('recap.unit_games', '半庄', 'hanchan') }}
+                  {% if pd.best_day.firsts is not none %} · {{ pd.best_day.firsts }} {{ rt('recap.unit_firsts', '次一位', 'wins') }}{% endif %}
+                  {% if pd.best_day.best_score is not none %} · {{ rt('recap.day_top', '最高', 'High') }} {{ fmt_int(pd.best_day.best_score) }}{% endif %}
+                </p>
+                {% if pd.best_day.placements %}
+                  <div class="recap-place-chips" aria-label="{{ rt('recap.day_placements', '当日顺位序列', 'Day placements') }}">
+                    {% for pl in pd.best_day.placements %}
+                      {% set pl_num = pl|float %}
+                      {% set pl_label = pl_num|int if pl_num == pl_num|int else ('%.1f'|format(pl_num)) %}
+                      <span class="recap-pl-chip is-p{{ pl_num|int }}">{{ pl_label }}{{ '位' if locale != 'en' else '' }}</span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% else %}
+                <p class="recap-empty-inline">{{ rt('recap.no_day_record', '暂无单日数据', 'No day record') }}</p>
+              {% endif %}
+            </article>
+
+            <article class="panel recap-day-card is-worst">
+              <div class="recap-day-head">
+                <span class="recap-day-kicker">{{ rt('recap.worst_day', '最痛的一天', 'TOUGHEST MATCH DAY') }}</span>
+                <span class="recap-day-date">{{ pd.worst_day.date if pd and pd.worst_day else '—' }}</span>
+              </div>
+              {% if pd and pd.worst_day %}
+                <div class="recap-day-score {{ 'is-pos' if pd.worst_day.net_points >= 0 else 'is-neg' }}">{{ fmt_pt(pd.worst_day.net_points) }} <small>pt</small></div>
+                <p class="recap-day-meta">
+                  {{ pd.worst_day.games }} {{ rt('recap.unit_games', '半庄', 'hanchan') }}
+                  {% if pd.worst_day.fourths is not none %} · {{ pd.worst_day.fourths }} {{ rt('recap.unit_fourths', '次四位', '4ths') }}{% endif %}
+                  {% if pd.worst_day.worst_score is not none %} · {{ rt('recap.day_low', '最低', 'Low') }} {{ fmt_int(pd.worst_day.worst_score) }}{% endif %}
+                </p>
+                {% if pd.worst_day.placements %}
+                  <div class="recap-place-chips" aria-label="{{ rt('recap.day_placements', '当日顺位序列', 'Day placements') }}">
+                    {% for pl in pd.worst_day.placements %}
+                      {% set pl_num = pl|float %}
+                      {% set pl_label = pl_num|int if pl_num == pl_num|int else ('%.1f'|format(pl_num)) %}
+                      <span class="recap-pl-chip is-p{{ pl_num|int }}">{{ pl_label }}{{ '位' if locale != 'en' else '' }}</span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% else %}
+                <p class="recap-empty-inline">{{ rt('recap.no_day_record', '暂无单日数据', 'No day record') }}</p>
+              {% endif %}
+            </article>
+          </div>
+
+          {# 4e · 连击纪录 (Streaks Strip) #}
+          <div class="recap-streaks-grid" aria-label="{{ rt('recap.streaks_aria', '赛季连击纪录', 'Season Streaks') }}">
+            <div class="panel recap-streak-tile is-gold">
+              <span class="recap-streak-label">{{ rt('recap.streak_win', '最长连一位', 'Win Streak') }}</span>
+              <strong data-recap-countup>{{ streak_val(pst.win_streak if pst else 0) }}</strong>
+              <small>{{ rt('recap.unit_streak', '连庄', 'in a row') }}</small>
+            </div>
+            <div class="panel recap-streak-tile is-pos">
+              <span class="recap-streak-label">{{ rt('recap.streak_pos', '最长连正分', 'Positive Streak') }}</span>
+              <strong data-recap-countup>{{ streak_val(pst.positive_streak if pst else 0) }}</strong>
+              <small>{{ rt('recap.unit_streak', '连局', 'in a row') }}</small>
+            </div>
+            <div class="panel recap-streak-tile is-wall">
+              <span class="recap-streak-label">{{ rt('recap.streak_avoid4', '最长避四连击', 'Avoid-4th Streak') }}</span>
+              <strong data-recap-countup>{{ streak_val(pst.avoid_fourth_streak if pst else 0) }}</strong>
+              <small>{{ rt('recap.unit_streak', '连避', 'in a row') }}</small>
+            </div>
+            <div class="panel recap-streak-tile is-neg">
+              <span class="recap-streak-label">{{ rt('recap.streak_4th', '最惨连吃四', '4th-Place Skid') }}</span>
+              <strong data-recap-countup>{{ streak_val(pst.fourth_streak if pst else 0) }}</strong>
+              <small>{{ rt('recap.unit_streak', '连四', 'in a row') }}</small>
+            </div>
+          </div>
+
+          {# 4f · 个人六维雷达图 + 4g · 牌桌人际关系图谱 #}
+          <div class="recap-radar-rel-grid">
+            {# Radar Card #}
+            <article class="panel recap-radar-card" data-radar-bloom>
+              <div class="recap-subhead">
+                <div>
+                  <p class="eyebrow">{{ rt('recap.radar_kicker', '六维战力剖面', 'SIX-AXIS PROFILE') }}</p>
+                  <h3>{{ rt('recap.radar_title', '个人六维雷达图', 'Playstyle Radar') }}</h3>
+                </div>
+                <div class="recap-radar-legend">
+                  <span><i class="is-self"></i>{{ rt('player.radar_self', '本季个人', 'Player') }}</span>
+                  {% if almanac.radar_median and almanac.radar_median.has_data %}
+                    <span><i class="is-median"></i>{{ rt('player.radar_median', '赛季中位数', 'Season Median') }}</span>
+                  {% endif %}
+                </div>
+              </div>
+              {% if prad and prad.has_data %}
+                <div class="recap-radar-wrap">
+                  <svg class="recap-radar-svg" viewBox="0 0 360 332" role="img" aria-label="{{ rt('recap.radar_aria', '个人六维能力雷达图', 'Six-axis player performance radar chart') }}">
+                    {% for points in prad.grid_polygons %}
+                      <polygon class="recap-radar-grid" points="{{ points }}"></polygon>
+                    {% endfor %}
+                    {% for metric in prad.metrics %}
+                      <line class="recap-radar-axis" x1="{{ prad.center_x }}" y1="{{ prad.center_y }}" x2="{{ metric.axis_x }}" y2="{{ metric.axis_y }}"></line>
+                    {% endfor %}
+                    {% if almanac.radar_median and almanac.radar_median.has_data %}
+                      <polygon class="recap-radar-median" points="{{ almanac.radar_median.points }}"></polygon>
+                    {% endif %}
+                    <g class="recap-radar-bloom-group" style="transform-origin: {{ prad.center_x }}px {{ prad.center_y }}px;">
+                      <polygon class="recap-radar-data" points="{{ prad.data_points }}"></polygon>
+                      {% for metric in prad.metrics %}
+                        <circle class="recap-radar-node" cx="{{ metric.axis_x if metric.normalized >= 100 else prad.center_x + (metric.axis_x - prad.center_x) * metric.normalized / 100 }}" cy="{{ metric.axis_y if metric.normalized >= 100 else prad.center_y + (metric.axis_y - prad.center_y) * metric.normalized / 100 }}" r="4"></circle>
+                      {% endfor %}
+                    </g>
+                    {% for metric in prad.metrics %}
+                      <text class="recap-radar-label" x="{{ metric.label_x }}" y="{{ metric.label_y }}" text-anchor="{{ metric.anchor }}">
+                        {% for line in metric.label_lines %}
+                          <tspan class="recap-radar-label-line" x="{{ metric.label_x }}" dy="{{ 0 if loop.first else 13 }}">{{ line }}</tspan>
+                        {% endfor %}
+                        <tspan class="recap-radar-label-val" x="{{ metric.label_x }}" dy="15">{{ metric.value }}</tspan>
+                      </text>
+                    {% endfor %}
+                  </svg>
+                </div>
+                {% if prad.tobi_note %}<p class="recap-radar-note">{{ prad.tobi_note }}</p>{% endif %}
+              {% else %}
+                <p class="recap-empty-inline">{{ rt('player.radar_empty', '对局样本不足，暂无法绘制雷达图', 'Not enough matches yet to plot radar.') }}</p>
+              {% endif %}
+            </article>
+
+            {# Relationships Card Grid #}
+            <article class="panel recap-rel-panel">
+              <div class="recap-subhead">
+                <div>
+                  <p class="eyebrow">{{ rt('recap.rel_kicker', '牌桌缘分图谱', 'TABLE RELATIONSHIPS') }}</p>
+                  <h3>{{ rt('recap.rel_title', '牌桌人际关系图谱', 'Partners, Nemeses & Rivals') }}</h3>
+                </div>
+                {% if prel and prel.min_together %}
+                  <span class="recap-meta-chip">{{ rt('recap.rel_min', '同桌门槛 ≥', 'Min shared ≥') }} {{ prel.min_together }} {{ rt('recap.unit_g_short', '局', 'g') }}</span>
+                {% endif %}
+              </div>
+              {% if prel and prel.has_data %}
+                {% set rel_specs = [
+                  ('best_partner', rt('recap.rel_partner', '铁搭子', 'Best Partner'), rt('recap.rel_partner_sub', '同桌最多次', 'Most shared games'), 'is-partner'),
+                  ('nemesis', rt('recap.rel_nemesis', '本季天敌', 'Season Nemesis'), rt('recap.rel_nemesis_sub', '同桌场均最低', 'Lowest avg vs'), 'is-nemesis'),
+                  ('lucky_charm', rt('recap.rel_charm', '本季福星', 'Lucky Charm'), rt('recap.rel_charm_sub', '同桌场均最高', 'Highest avg vs'), 'is-charm'),
+                  ('best_rival', rt('recap.rel_rival', '最佳宿敌', 'Best Rival'), rt('recap.rel_rival_sub', '势均力敌交锋', 'Closest H2H'), 'is-rival')
+                ] %}
+                <div class="recap-rel-grid">
+                  {% for key, label, sub, cls in rel_specs %}
+                    {% set item = prel.get(key) if prel is mapping else none %}
+                    <div class="recap-rel-card {{ cls }}">
+                      <div class="recap-rel-top">
+                        <span class="recap-rel-role">{{ label }}</span>
+                        <small>{{ sub }}</small>
+                      </div>
+                      {% if item %}
+                        <div class="recap-rel-person">
+                          {{ render_avatar(item, cls='recap-avatar is-sm', href=url_for('player_profile', user_id=item.user_id)) }}
+                          <div class="recap-rel-copy">
+                            <a href="{{ url_for('player_profile', user_id=item.user_id) }}">{{ item.display_name }}</a>
+                            <small>{{ item.shared_games }} {{ rt('recap.unit_shared', '局同桌', 'shared') }} · {{ rt('recap.h2h_me', '我胜', 'W') }} {{ item.my_beats }} / {{ rt('recap.h2h_them', '负', 'L') }} {{ item.their_beats }}</small>
+                          </div>
+                        </div>
+                        {% set avg_pt = item.my_avg_points if item.my_avg_points is not none else 0 %}
+                        {% set bar_pct = ([((avg_pt|abs) / 45.0 * 50.0), 50.0]|min) %}
+                        <div class="recap-diverge-wrap">
+                          <div class="recap-diverge-track" aria-hidden="true">
+                            <span class="recap-diverge-mid"></span>
+                            <span class="recap-diverge-bar {{ 'is-pos' if avg_pt >= 0 else 'is-neg' }}" style="--bar-w: {{ '%.1f'|format(bar_pct) }}%"></span>
+                          </div>
+                          <span class="recap-diverge-val {{ 'is-pos' if avg_pt >= 0 else 'is-neg' }}">{{ fmt_pt(avg_pt) }} pt/{{ rt('recap.unit_g_short', '局', 'g') }}</span>
+                        </div>
+                      {% else %}
+                        <p class="recap-empty-inline">{{ rt('recap.rel_none', '样本不足', 'Not enough shared games') }}</p>
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="recap-empty-inline">{{ rt('recap.rel_empty', '与同桌牌手交手满一定局数后，这里将解锁你的铁搭子与本季天敌。', 'Play more shared tables to unlock your Best Partner, Nemesis, Lucky Charm, and Rival.') }}</p>
+              {% endif %}
+            </article>
+          </div>
+
+          {# 4h · 牌局极限瞬间 & 罚分账单 #}
+          <div class="recap-extremes-grid">
+            <div class="recap-clutch-grid">
+              {% set nw = pex.narrowest_win if pex else none %}
+              <div class="panel recap-clutch-card">
+                <span class="recap-clutch-kicker">{{ rt('recap.clutch_win', '最惊险一位', 'Narrowest Win') }}</span>
+                {% if nw %}
+                  <strong class="recap-clutch-val is-pos">+{{ fmt_int(nw.get('margin', nw.get('diff', 0))) }} <small>{{ rt('recap.unit_raw', '点', 'pts') }}</small></strong>
+                  <p class="recap-clutch-desc">
+                    {{ rt('recap.final_score_short', '终局', 'Final') }} {{ fmt_int(nw.get('final_score')) }}
+                    {% if nw.get('runner_up') %} · {{ rt('recap.over_vs', '险胜', 'over') }} {{ nw.get('runner_up') }}{% endif %}
+                  </p>
+                  <a class="recap-clutch-link" href="/matches/{{ nw.match_id }}">{{ nw.played_at[:10] if nw.played_at else '' }} · {{ rt('recap.view_match', '复盘对局', 'View Match') }} →</a>
+                {% else %}
+                  <strong class="recap-clutch-val">—</strong>
+                  <p class="recap-clutch-desc">{{ rt('recap.clutch_win_none', '本季尚未收获一位', 'No 1st-place finish yet') }}</p>
+                {% endif %}
+              </div>
+
+              {% set ne = pex.narrowest_escape if pex else none %}
+              <div class="panel recap-clutch-card">
+                <span class="recap-clutch-kicker">{{ rt('recap.clutch_escape', '死里逃生', 'Narrowest Escape') }}</span>
+                {% if ne %}
+                  <strong class="recap-clutch-val">{{ fmt_int(ne.get('final_score')) }} <small>{{ rt('recap.unit_raw', '点', 'pts') }}</small></strong>
+                  <p class="recap-clutch-desc">
+                    {% if ne.get('placement') %}{{ ne.placement|int }}{{ rt('recap.unit_place', '位', 'th') }} · {% endif %}
+                    {{ rt('recap.escape_note', '贴线守住不飞 / 险险避四', 'Survived on the razor edge') }}
+                  </p>
+                  <a class="recap-clutch-link" href="/matches/{{ ne.match_id }}">{{ ne.played_at[:10] if ne.played_at else '' }} · {{ rt('recap.view_match', '复盘对局', 'View Match') }} →</a>
+                {% else %}
+                  <strong class="recap-clutch-val">—</strong>
+                  <p class="recap-clutch-desc">{{ rt('recap.no_record_short', '暂无记录', 'No record') }}</p>
+                {% endif %}
+              </div>
+
+              {% set hg = pex.highest_game if pex else none %}
+              <div class="panel recap-clutch-card">
+                <span class="recap-clutch-kicker">{{ rt('recap.clutch_high', '单局最高打点', 'Highest Game') }}</span>
+                {% if hg %}
+                  <strong class="recap-clutch-val is-pos">{{ fmt_int(hg.get('final_score')) }}</strong>
+                  <p class="recap-clutch-desc">
+                    {% if hg.get('rank_points') is not none %}{{ fmt_pt(hg.get('rank_points')) }} pt{% endif %}
+                    {% if hg.get('placement') %} · {{ hg.placement|int }}{{ rt('recap.unit_place', '位', 'st') }}{% endif %}
+                  </p>
+                  <a class="recap-clutch-link" href="/matches/{{ hg.match_id }}">{{ hg.played_at[:10] if hg.played_at else '' }} · {{ rt('recap.view_match', '复盘对局', 'View Match') }} →</a>
+                {% else %}
+                  <strong class="recap-clutch-val">—</strong>
+                {% endif %}
+              </div>
+
+              {% set lg = pex.lowest_game if pex else none %}
+              <div class="panel recap-clutch-card">
+                <span class="recap-clutch-kicker">{{ rt('recap.clutch_low', '单局最低点', 'Lowest Game') }}</span>
+                {% if lg %}
+                  <strong class="recap-clutch-val is-neg">{{ fmt_int(lg.get('final_score')) }}</strong>
+                  <p class="recap-clutch-desc">
+                    {% if lg.get('rank_points') is not none %}{{ fmt_pt(lg.get('rank_points')) }} pt{% endif %}
+                    {% if lg.get('placement') %} · {{ lg.placement|int }}{{ rt('recap.unit_place', '位', 'th') }}{% endif %}
+                  </p>
+                  <a class="recap-clutch-link" href="/matches/{{ lg.match_id }}">{{ lg.played_at[:10] if lg.played_at else '' }} · {{ rt('recap.view_match', '复盘对局', 'View Match') }} →</a>
+                {% else %}
+                  <strong class="recap-clutch-val">—</strong>
+                {% endif %}
+              </div>
+            </div>
+
+            {# Penalty Bill Receipt #}
+            {% set pb = pex.penalty_bill if pex else none %}
+            <article class="panel recap-penalty-receipt">
+              <div class="recap-receipt-head">
+                <span class="eyebrow">{{ rt('recap.penalty_kicker', '纪律账单', 'DISCIPLINE LEDGER') }}</span>
+                <h3>{{ rt('recap.penalty_title', '本季罚分账单', 'Season Penalty Bill') }}</h3>
+              </div>
+              {% if not pb or pb.clean_record or (pb.count or 0) == 0 %}
+                <div class="recap-clean-stamp">
+                  <div class="recap-ink-stamp">
+                    <span>CLEAN RECORD</span>
+                    <strong>{{ rt('recap.zero_penalty', '零罚分 · 模范牌手', 'ZERO PENALTIES') }}</strong>
+                    <small>{{ rt('recap.zero_penalty_sub', '全季零错和 · 零违规', 'Spotless table etiquette') }}</small>
+                  </div>
+                </div>
+              {% else %}
+                <ul class="recap-receipt-items">
+                  {% for item in pb.get('items', []) %}
+                    <li>
+                      <div>
+                        <a href="/matches/{{ item.match_id }}">{{ item.reason or rt('recap.penalty_default_reason', '裁定罚分', 'Penalty') }}</a>
+                        <small>{{ item.played_at[:10] if item.played_at else '' }}</small>
+                      </div>
+                      <strong class="is-neg">{{ fmt_pt(item.points) }} pt</strong>
+                    </li>
+                  {% endfor %}
+                </ul>
+                <div class="recap-receipt-total">
+                  <span>{{ rt('recap.penalty_total', '累计学费', 'Total Tuition') }} ({{ pb.count }})</span>
+                  <strong class="is-neg">{{ fmt_pt(pb.total_points) }} pt</strong>
+                </div>
+              {% endif %}
+            </article>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    {# ====================================================================
+       ACT 5 · 俱乐部副刊趣味榜 (Club Almanac Awards)
+       ==================================================================== #}
+    {% set ca = almanac.club_awards %}
+    {% if ca %}
+      <section class="recap-act recap-club-act" id="club-awards" aria-labelledby="recap-club-title" data-reveal>
+        <div class="recap-act-head">
+          <div>
+            <p class="eyebrow">ACT 05 · {{ rt('recap.act5_kicker', '俱乐部副刊', 'CLUB ALMANAC AWARDS') }}</p>
+            <h2 id="recap-club-title">{{ rt('recap.act5_title', '本季俱乐部趣味榜', 'Club Superlatives & Wildest Tables') }}</h2>
+          </div>
+          {% if ca.min_games %}
+            <span class="recap-meta-chip">{{ rt('recap.min_games_note', '率值门槛 ≥', 'Rate qualifier ≥') }} {{ ca.min_games }} {{ rt('recap.unit_games', '半庄', 'hanchan') }}</span>
+          {% endif %}
+        </div>
+
+        <div class="recap-club-grid">
+          {# 1. Iron Man #}
+          {% set aw = ca.iron_man %}
+          <article class="panel recap-club-card" data-reveal-item style="--stagger: 0">
+            <span class="recap-club-tag">01 · IRON MAN</span>
+            <h3>{{ rt('recap.award_iron_man', '全勤肝帝', 'Iron Man') }}</h3>
+            {% if aw %}
+              <strong class="recap-club-stat">{{ aw.matches }} <small>{{ rt('recap.unit_games', '半庄', 'hanchan') }}</small></strong>
+              <div class="recap-club-who">
+                {{ render_avatar(aw, cls='recap-avatar is-sm', href=url_for('player_profile', user_id=aw.user_id)) }}
+                <div>
+                  <a href="{{ url_for('player_profile', user_id=aw.user_id) }}">{{ aw.display_name }}</a>
+                  <small>{% if aw.get('play_days') %}{{ aw.play_days }} {{ rt('recap.unit_days', '个比赛日', 'days') }}{% else %}{{ rt('recap.iron_man_sub', '本季出场最多', 'Most matches played') }}{% endif %}</small>
+                </div>
+              </div>
+            {% else %}
+              <p class="recap-empty-inline">—</p>
+            {% endif %}
+          </article>
+
+          {# 2. Iron Wall #}
+          {% set aw = ca.iron_wall %}
+          <article class="panel recap-club-card" data-reveal-item style="--stagger: 1">
+            <span class="recap-club-tag">02 · IRON WALL</span>
+            <h3>{{ rt('recap.award_iron_wall', '铁壁避四', 'Iron Wall') }}</h3>
+            {% if aw %}
+              <strong class="recap-club-stat is-pos">{{ fmt_pct(aw.get('fourth_rate')) }} <small>{{ rt('recap.fourth_rate_short', '四位率', '4th rate') }}</small></strong>
+              <div class="recap-club-who">
+                {{ render_avatar(aw, cls='recap-avatar is-sm', href=url_for('player_profile', user_id=aw.user_id)) }}
+                <div>
+                  <a href="{{ url_for('player_profile', user_id=aw.user_id) }}">{{ aw.display_name }}</a>
+                  <small>{{ aw.matches }} {{ rt('recap.unit_games', '半庄', 'hanchan') }}{% if aw.get('fourth_count') is not none %} · {{ aw.fourth_count }} {{ rt('recap.unit_fourths', '次四位', '4ths') }}{% endif %}</small>
+                </div>
+              </div>
+            {% else %}
+              <p class="recap-empty-inline">{{ rt('recap.award_need_sample', '尚无牌手满足局数门槛', 'No qualified player yet') }}</p>
+            {% endif %}
+          </article>
+
+          {# 3. Closest Finish #}
+          {% set aw = ca.closest_finish %}
+          <article class="panel recap-club-card" data-reveal-item style="--stagger: 2">
+            <span class="recap-club-tag">03 · PHOTO FINISH</span>
+            <h3>{{ rt('recap.award_closest', '差之毫厘', 'Closest Finish') }}</h3>
+            {% if aw %}
+              <strong class="recap-club-stat">{{ fmt_int(aw.get('margin', aw.get('diff', 0))) }} <small>{{ rt('recap.unit_raw', '点差', 'pt gap') }}</small></strong>
+              <p class="recap-club-detail">
+                {{ aw.get('winner_name', aw.get('first_name', '')) }}
+                {% if aw.get('runner_up_name') or aw.get('second_name') %}
+                  vs {{ aw.get('runner_up_name', aw.get('second_name', '')) }}
+                {% endif %}
+              </p>
+              <a class="recap-club-link" href="/matches/{{ aw.match_id }}">{{ aw.played_at[:10] if aw.played_at else '' }} · {{ rt('recap.view_match', '查看对局', 'View Match') }} →</a>
+            {% else %}
+              <p class="recap-empty-inline">—</p>
+            {% endif %}
+          </article>
+
+          {# 4. Tightest Table #}
+          {% set aw = ca.tightest_table %}
+          <article class="panel recap-club-card" data-reveal-item style="--stagger: 3">
+            <span class="recap-club-tag">04 · TIGHTEST TABLE</span>
+            <h3>{{ rt('recap.award_tightest', '神仙打架桌', 'Tightest Table') }}</h3>
+            {% if aw %}
+              <strong class="recap-club-stat">{{ fmt_int(aw.get('spread', aw.get('score_spread', 0))) }} <small>{{ rt('recap.unit_spread', '首尾差', '1st–4th') }}</small></strong>
+              <p class="recap-club-detail">
+                {% if aw.get('top_score') is not none and aw.get('bottom_score') is not none %}
+                  {{ fmt_int(aw.top_score) }} ~ {{ fmt_int(aw.bottom_score) }}
+                {% elif aw.get('players') %}
+                  {{ aw.players|join(' · ') }}
+                {% endif %}
+              </p>
+              <a class="recap-club-link" href="/matches/{{ aw.match_id }}">{{ aw.played_at[:10] if aw.played_at else '' }} · {{ rt('recap.view_match', '查看对局', 'View Match') }} →</a>
+            {% else %}
+              <p class="recap-empty-inline">—</p>
+            {% endif %}
+          </article>
+
+          {# 5. Bloodbath Table #}
+          {% set aw = ca.bloodbath_table %}
+          <article class="panel recap-club-card" data-reveal-item style="--stagger: 4">
+            <span class="recap-club-tag">05 · BLOODBATH</span>
+            <h3>{{ rt('recap.award_bloodbath', '血洗修罗场', 'Wildest Bloodbath') }}</h3>
+            {% if aw %}
+              <strong class="recap-club-stat is-neg">{{ fmt_int(aw.get('spread', aw.get('score_spread', 0))) }} <small>{{ rt('recap.unit_spread', '首尾差', '1st–4th') }}</small></strong>
+              <p class="recap-club-detail">
+                {% if aw.get('top_score') is not none and aw.get('bottom_score') is not none %}
+                  {{ fmt_int(aw.top_score) }} ~ {{ fmt_int(aw.bottom_score) }}
+                {% elif aw.get('players') %}
+                  {{ aw.players|join(' · ') }}
+                {% endif %}
+              </p>
+              <a class="recap-club-link" href="/matches/{{ aw.match_id }}">{{ aw.played_at[:10] if aw.played_at else '' }} · {{ rt('recap.view_match', '查看对局', 'View Match') }} →</a>
+            {% else %}
+              <p class="recap-empty-inline">—</p>
+            {% endif %}
+          </article>
+
+          {# 6. Top Referee #}
+          {% set aw = ca.top_referee %}
+          <article class="panel recap-club-card" data-reveal-item style="--stagger: 5">
+            <span class="recap-club-tag">06 · CHIEF REFEREE</span>
+            <h3>{{ rt('recap.award_referee', '劳模裁判', 'Top Referee') }}</h3>
+            {% if aw %}
+              <strong class="recap-club-stat">{{ aw.get('matches', aw.get('count', 0)) }} <small>{{ rt('recap.unit_officiated', '场执裁', 'officiated') }}</small></strong>
+              <div class="recap-club-who">
+                {{ render_avatar(aw, cls='recap-avatar is-sm', href=(url_for('player_profile', user_id=aw.user_id) if aw.get('user_id') else none)) }}
+                <div>
+                  {% if aw.get('user_id') %}
+                    <a href="{{ url_for('player_profile', user_id=aw.user_id) }}">{{ aw.display_name }}</a>
+                  {% else %}
+                    <strong>{{ aw.display_name }}</strong>
+                  {% endif %}
+                  <small>{{ rt('recap.referee_sub', '感谢辛勤录分与执裁', 'Thank you for officiating') }}</small>
+                </div>
+              </div>
+            {% else %}
+              <p class="recap-empty-inline">—</p>
+            {% endif %}
+          </article>
+        </div>
+      </section>
+    {% endif %}
+
+    {% endif %}{# end total_matches > 0 #}
+  {% endif %}{# end selected_season #}
+
+  {# ====================================================================
+     SHARE POSTER PREVIEW MODAL (1080x1920 Client-Side Canvas PNG)
+     ==================================================================== #}
+  <dialog class="recap-poster-dialog" id="recap-poster-dialog" aria-labelledby="recap-poster-dialog-title">
+    <div class="recap-poster-modal-card">
+      <header class="recap-poster-modal-head">
+        <div>
+          <p class="eyebrow">1080 × 1920 · PNG</p>
+          <h2 id="recap-poster-dialog-title">{{ rt('recap.poster_modal_title', '我的赛季战报海报', 'Season Recap Poster') }}</h2>
+        </div>
+        <button type="button" class="recap-poster-close" data-close-poster aria-label="{{ rt('recap.close', '关闭', 'Close') }}">×</button>
+      </header>
+
+      <div class="recap-poster-toolbar">
+        <div class="recap-skin-toggle" role="group" aria-label="{{ rt('recap.poster_skin_aria', '选择海报风格', 'Poster Theme') }}">
+          <button type="button" class="recap-skin-pill is-active" data-poster-skin="press" aria-pressed="true">{{ rt('recap.skin_press_full', '报刊米白 · Press', 'Newsprint Press') }}</button>
+          <button type="button" class="recap-skin-pill" data-poster-skin="parlour" aria-pressed="false">{{ rt('recap.skin_parlour_full', '暗夜雀桌 · Parlour', 'Night Parlour') }}</button>
+        </div>
+        <button type="button" class="button" data-download-poster>{{ rt('recap.download_png', '下载高清 PNG', 'Download PNG') }}</button>
+      </div>
+
+      <div class="recap-poster-preview-wrap">
+        <img class="recap-poster-preview-img" data-poster-img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="{{ rt('recap.poster_alt', '个人赛季战报预览图', 'Personal season recap poster preview') }}">
+        <p class="recap-poster-tip">{{ rt('recap.poster_save_tip', '手机端可直接长按图片保存或转发朋友圈 / 群聊', 'On mobile, long-press the image to save or share directly.') }}</p>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+{% if bootstrap_json %}
+  <script type="application/json" id="recap-bootstrap">{{ bootstrap_json|tojson }}</script>
+{% endif %}
+{% if almanac and almanac.radar_median %}
+  <script type="application/json" id="recap-radar-median">{{ almanac.radar_median|tojson }}</script>
+{% endif %}
+<script defer src="{{ url_for('static', filename='recap.js', v=site_version) }}"></script>
+{% endblock %}

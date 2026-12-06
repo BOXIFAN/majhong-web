@@ -15,6 +15,7 @@ from brml.config import (
     BOARD_MAX_REQUEST_BYTES,
     DATABASE,
     DEFAULT_MEETUP_VENUE,
+    ENABLE_EXPERIMENTS,
     SEED_DEMO_DATA,
     SITE_VERSION,
 )
@@ -38,6 +39,7 @@ from brml.routes.experiment import register_routes as register_experiment_routes
 from brml.routes.mobile import register_routes as register_mobile_routes
 from brml.routes.seasons import register_routes as register_season_routes
 from brml.routes.honours import register_routes as register_honours_routes
+from brml.routes.recap import register_routes as register_recap_routes
 from brml.routes.theme import register_routes as register_theme_routes
 from brml.theme import (
     THEME_COLORS,
@@ -53,7 +55,7 @@ from brml.titles import title_description, title_text
 from brml.timeutils import today_date
 
 
-def create_app() -> Flask:
+def create_app(*, enable_experiments: bool | None = None) -> Flask:
     """创建并配置应用；所有路由在此注册，便于 WSGI 与测试复用。"""
     app = Flask(__name__, instance_relative_config=True)
     is_render = os.environ.get("RENDER", "false").lower() in {"1", "true", "yes", "on"}
@@ -199,6 +201,8 @@ def create_app() -> Flask:
 
     register_honours_routes(app)
 
+    register_recap_routes(app)
+
     register_competition_routes(app)
 
     register_finance_routes(app)
@@ -207,7 +211,9 @@ def create_app() -> Flask:
 
     register_theme_routes(app)
 
-    register_experiment_routes(app)
+    experiments_enabled = ENABLE_EXPERIMENTS if enable_experiments is None else enable_experiments
+    if experiments_enabled:
+        register_experiment_routes(app)
 
     app.teardown_appcontext(close_db)
 

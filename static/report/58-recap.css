@@ -1,0 +1,3013 @@
+/* ==========================================================================
+   BRML 赛季总刊与个人战报 (Season Almanac & Personal Recap)
+   --------------------------------------------------------------------------
+   - 默认主题：浅绿 / 墨绿 / 暖米白现代编辑风，复用 00-base.css --r-* token；
+   - 印刷主题：html[data-theme="press"] 赛场特刊新闻纸风（0px 直角、硬黑线、朱红印章）；
+   - 动效规范：全部 GPU 合成属性（transform/opacity/stroke-dashoffset），
+     尊重 prefers-reduced-motion 与 @media print，且绝不让未触发元素卡在 opacity: 0。
+   ========================================================================== */
+
+.recap-page {
+  --rc-pos: #0f766e;
+  --rc-pos-soft: #e7f2ef;
+  --rc-neg: #b42318;
+  --rc-neg-soft: #fef3f2;
+  --rc-gold: #a17317;
+  --rc-gold-soft: #fbf4e2;
+  --rc-s0: #0f766e;
+  --rc-s1: #c27803;
+  --rc-s2: #2563eb;
+  --rc-s3: #7c3aed;
+  --rc-s4: #c23a16;
+  --rc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.recap-page * {
+  box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------------------
+   0. 滚动揭示安全机制（仅在 JS 启动后加 .recap-js 才启用初始偏移）
+   -------------------------------------------------------------------------- */
+html.recap-js .recap-page [data-reveal]:not(.is-revealed) {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.recap-page [data-reveal] {
+  transition: opacity 520ms var(--rc-ease), transform 520ms var(--rc-ease);
+}
+
+html.recap-js .recap-page [data-reveal-item]:not(.is-revealed) {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.recap-page [data-reveal-item] {
+  transition:
+    opacity 460ms var(--rc-ease) calc(var(--stagger, 0) * 70ms),
+    transform 460ms var(--rc-ease) calc(var(--stagger, 0) * 70ms);
+}
+
+/* 通用头像与排版工具 */
+.recap-page .recap-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--r-line);
+  border-radius: 10px;
+  background: var(--r-brand-soft);
+  color: var(--r-brand-dark);
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  padding: 0;
+}
+
+.recap-page .recap-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.recap-avatar.is-xs { width: 24px; height: 24px; border-radius: 7px; font-size: 11px; }
+.recap-avatar.is-sm { width: 36px; height: 36px; border-radius: 10px; font-size: 14px; }
+.recap-avatar.is-md { width: 44px; height: 44px; border-radius: 12px; font-size: 16px; }
+.recap-avatar.is-lg { width: 52px; height: 52px; border-radius: 14px; font-size: 20px; }
+.recap-avatar.is-xl { width: 68px; height: 68px; border-radius: 16px; font-size: 26px; }
+
+.recap-page .is-pos { color: var(--rc-pos); }
+.recap-page .is-neg { color: var(--rc-neg); }
+
+.recap-empty-inline {
+  margin: 10px 0 0;
+  color: var(--r-muted);
+  font-size: var(--fs-sm);
+}
+
+.recap-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--r-line);
+  border-radius: 999px;
+  background: var(--r-surface-sunken);
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recap-act {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  scroll-margin-top: 76px;
+}
+
+.recap-act-head,
+.recap-subhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+.recap-act-head h2 {
+  margin: 4px 0 0;
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  color: var(--r-ink);
+}
+
+.recap-act-desc {
+  margin: 6px 0 0;
+  max-width: 66ch;
+  color: var(--r-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.recap-subhead h3 {
+  margin: 4px 0 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--r-ink);
+}
+
+.recap-select-wrap {
+  position: relative;
+  display: block;
+}
+
+.recap-select-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--r-muted);
+  border-bottom: 2px solid var(--r-muted);
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.recap-select-wrap select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 36px 9px 14px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface);
+  color: var(--r-ink);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  text-overflow: ellipsis;
+}
+
+.recap-select-wrap select:hover {
+  border-color: var(--r-brand-line);
+}
+
+/* ==========================================================================
+   ACT 1 · 刊头揭幕 (Editorial Masthead & Hero Cover)
+   ========================================================================== */
+.recap-masthead {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  padding: 26px 28px 24px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-lg);
+  background:
+    radial-gradient(90% 80% at 96% 6%, rgba(15, 118, 110, 0.08), transparent 60%),
+    linear-gradient(180deg, #fffdf9 0%, var(--r-surface) 100%);
+  overflow: hidden;
+}
+
+.recap-masthead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--r-line);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--r-muted);
+}
+
+.recap-issue-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--r-ink);
+}
+
+.recap-issue-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--r-gold);
+}
+
+.recap-issue-dot.is-live {
+  background: var(--r-brand);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.2);
+}
+
+.recap-issue-dates {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-sep {
+  opacity: 0.45;
+}
+
+.recap-masthead-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.7fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.recap-masthead-copy {
+  min-width: 0;
+}
+
+.recap-hero-title {
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--r-ink);
+}
+
+.recap-hero-title-main {
+  font-size: clamp(32px, 4.4vw, 52px);
+  font-weight: 900;
+}
+
+.recap-hero-title-sub {
+  font-size: clamp(18px, 2.2vw, 26px);
+  font-weight: 700;
+  color: var(--r-brand-dark);
+}
+
+.recap-hero-lead {
+  margin: 12px 0 0;
+  max-width: 58ch;
+  color: var(--r-body);
+  font-size: var(--fs-base);
+  line-height: 1.65;
+}
+
+.recap-masthead-aside {
+  display: grid;
+  gap: 16px;
+  justify-items: end;
+}
+
+/* Seal Stamp */
+.recap-seal {
+  display: inline-grid;
+  place-items: center;
+  transform: rotate(-8deg);
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.recap-seal.is-archived.is-stamped {
+  animation: recap-seal-slam 560ms cubic-bezier(0.2, 1.35, 0.4, 1) both;
+}
+
+@keyframes recap-seal-slam {
+  0% { opacity: 0; transform: scale(1.85) rotate(-18deg); }
+  65% { opacity: 1; transform: scale(0.94) rotate(-6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-8deg); }
+}
+
+.recap-seal-ring {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-width: 132px;
+  padding: 10px 16px;
+  border: 2px solid var(--r-danger);
+  border-radius: 10px;
+  outline: 1px dashed var(--r-danger);
+  outline-offset: -5px;
+  background: rgba(180, 35, 24, 0.04);
+  color: var(--r-danger);
+  text-align: center;
+}
+
+.recap-seal.is-live .recap-seal-ring {
+  border-color: var(--r-brand);
+  outline-color: var(--r-brand);
+  background: var(--r-brand-soft);
+  color: var(--r-brand-dark);
+}
+
+.recap-seal-top,
+.recap-seal-bot {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.recap-seal-main {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+}
+
+.recap-live-pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--r-brand);
+  animation: recap-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes recap-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.55); opacity: 0.45; }
+}
+
+.recap-season-picker {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 260px;
+}
+
+.recap-season-picker label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--r-muted);
+  text-align: right;
+}
+
+/* KPI Ribbon */
+.recap-kpi-ribbon {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--r-line);
+}
+
+.recap-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--r-line-soft);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface-sunken);
+  min-width: 0;
+}
+
+.recap-kpi.is-accent {
+  background: var(--r-gold-soft);
+  border-color: rgba(161, 115, 23, 0.24);
+}
+
+.recap-kpi dt {
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.recap-kpi dd {
+  margin: 0;
+  color: var(--r-ink);
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-kpi-sub {
+  color: var(--r-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   STICKY PLAYER SWITCHER BAR
+   ========================================================================== */
+.recap-switcher {
+  position: sticky;
+  top: 10px;
+  z-index: 25;
+  padding: 10px 14px;
+  border: 1px solid var(--r-brand-line);
+  border-radius: var(--r-radius);
+  background: rgba(251, 250, 246, 0.96);
+  box-shadow: var(--r-shadow-soft);
+}
+
+.recap-switcher-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.recap-switcher-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.recap-switcher-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  color: var(--r-ink);
+  white-space: nowrap;
+}
+
+.recap-switcher-badge {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--r-brand-dark);
+  color: #fff;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.recap-select-wrap.is-player {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.recap-switcher-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.recap-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface);
+  color: var(--r-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.recap-pill-btn:hover:not(:disabled) {
+  border-color: var(--r-brand);
+  background: var(--r-brand-soft);
+  color: var(--r-brand-dark);
+}
+
+.recap-pill-btn.is-me {
+  background: var(--r-brand-soft);
+  border-color: var(--r-brand-line);
+  color: var(--r-brand-dark);
+}
+
+.recap-pill-btn.is-poster {
+  background: var(--r-brand-dark);
+  border-color: var(--r-brand-dark);
+  color: #fff;
+}
+
+.recap-pill-btn.is-poster:hover:not(:disabled) {
+  background: var(--r-brand);
+  color: #fff;
+}
+
+.recap-pill-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   ACT 2 · 赛季群雄冲线图 (Animated Season Race Chart)
+   ========================================================================== */
+.recap-race-act {
+  padding: 22px 24px;
+}
+
+.recap-replay-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+}
+
+.recap-race-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recap-race-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid var(--r-line);
+  border-radius: 999px;
+  background: var(--r-surface-sunken);
+  color: var(--r-ink);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.recap-race-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--r-brand-line);
+}
+
+.recap-race-chip.is-selected {
+  border-color: var(--r-ink);
+  background: var(--r-surface);
+  box-shadow: 0 2px 8px rgba(23, 32, 51, 0.08);
+}
+
+.recap-race-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--rc-s0);
+}
+
+.recap-race-chip.is-slot-0 .recap-race-swatch { background: var(--rc-s0); }
+.recap-race-chip.is-slot-1 .recap-race-swatch { background: var(--rc-s1); }
+.recap-race-chip.is-slot-2 .recap-race-swatch { background: var(--rc-s2); }
+.recap-race-chip.is-slot-3 .recap-race-swatch { background: var(--rc-s3); }
+.recap-race-chip.is-slot-4 .recap-race-swatch,
+.recap-race-chip.is-slot-selected .recap-race-swatch { background: var(--rc-s4); }
+
+.recap-race-chip-rank {
+  color: var(--r-muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-race-chip-pt {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-ink-2);
+}
+
+.recap-chart-stage,
+.recap-curve-stage {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--r-line-soft);
+  border-radius: var(--r-radius-sm);
+  background: linear-gradient(180deg, rgba(247, 245, 240, 0.55) 0%, var(--r-surface) 100%);
+  padding: 8px 6px 4px;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.recap-race-svg,
+.recap-curve-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.recap-svg-grid {
+  stroke: var(--r-line-soft);
+  stroke-width: 1;
+}
+
+.recap-svg-zero {
+  stroke: var(--r-muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 5;
+  opacity: 0.65;
+}
+
+.recap-svg-axis-text {
+  fill: var(--r-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-race-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 220ms ease, stroke-width 220ms ease;
+}
+
+.recap-race-path.is-dimmed {
+  opacity: 0.22;
+}
+
+.recap-race-end-label {
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-crosshair {
+  stroke: var(--r-ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.recap-chart-tooltip {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 6;
+  min-width: 190px;
+  max-width: 260px;
+  padding: 10px 12px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  background: rgba(251, 250, 246, 0.97);
+  box-shadow: var(--r-shadow-soft);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.recap-chart-tooltip.is-right {
+  left: auto;
+  right: 14px;
+}
+
+.recap-tt-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--r-line-soft);
+  font-weight: 800;
+  color: var(--r-ink);
+}
+
+.recap-tt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-tt-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recap-tt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+/* ==========================================================================
+   ACT 3 · 荣耀殿堂 (Podium & Trophies)
+   ========================================================================== */
+.recap-podium-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.recap-podium-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+  transition: transform 200ms var(--rc-ease), border-color 200ms ease;
+}
+
+.recap-podium-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--r-brand-line);
+}
+
+.recap-podium-card.is-rank-1 {
+  border-color: rgba(161, 115, 23, 0.48);
+  background: linear-gradient(150deg, #fffbf0 0%, var(--r-surface) 72%);
+}
+
+.recap-podium-card.is-focused {
+  box-shadow: 0 0 0 2px var(--r-brand);
+}
+
+.recap-podium-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recap-podium-rank {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--r-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-podium-card.is-rank-1 .recap-podium-rank {
+  color: var(--rc-gold);
+}
+
+.recap-podium-id {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.recap-podium-name {
+  min-width: 0;
+}
+
+.recap-podium-name a {
+  display: block;
+  color: var(--r-ink);
+  font-size: var(--fs-base);
+  font-weight: 800;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recap-podium-name a:hover {
+  color: var(--r-brand-dark);
+  text-decoration: underline;
+}
+
+.recap-podium-name small {
+  display: block;
+  margin-top: 2px;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+.recap-podium-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.recap-podium-score strong {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-podium-score span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--r-muted);
+}
+
+.recap-podium-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--r-line-soft);
+  font-size: 12px;
+  color: var(--r-muted);
+}
+
+.recap-podium-foot b {
+  color: var(--r-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-inline-pick {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--r-brand-soft);
+  color: var(--r-brand-dark);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recap-inline-pick:hover {
+  background: var(--r-brand);
+  color: #fff;
+}
+
+/* Trophies Row */
+.recap-trophies-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.recap-trophy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 176px;
+  padding: 20px 22px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius);
+  overflow: hidden;
+}
+
+.recap-trophy.is-champion {
+  background: linear-gradient(135deg, #fffdf5 0%, #f7ebd0 100%);
+  border-color: #e4cf9c;
+}
+
+.recap-trophy.is-yakitori {
+  background:
+    radial-gradient(85% 95% at 100% 100%, rgba(224, 90, 43, 0.14), transparent 62%),
+    linear-gradient(135deg, #fffaf8 0%, #fcebe7 100%);
+  border-color: #efcdc5;
+}
+
+.recap-confetti-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.recap-trophy-sheen {
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 62%
+  );
+  transform: translateX(-110%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.recap-trophy.is-champion.is-celebrating .recap-trophy-sheen {
+  animation: recap-sheen 1.6s var(--rc-ease) 0.15s both;
+}
+
+@keyframes recap-sheen {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(115%); }
+}
+
+.recap-trophy.is-yakitori.is-wobbling .recap-trophy-icon {
+  animation: recap-yakitori-wobble 0.9s ease-in-out 0.1s 1;
+}
+
+@keyframes recap-yakitori-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  18% { transform: rotate(-10deg) scale(1.06); }
+  36% { transform: rotate(9deg) scale(1.06); }
+  54% { transform: rotate(-6deg); }
+  72% { transform: rotate(4deg); }
+}
+
+.recap-trophy-head,
+.recap-trophy-winner,
+.recap-trophy-pending {
+  position: relative;
+  z-index: 3;
+}
+
+.recap-trophy-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recap-trophy-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--r-muted);
+}
+
+.recap-trophy-head h3 {
+  margin: 4px 0 0;
+  font-size: var(--fs-lg);
+  font-weight: 850;
+  color: var(--r-ink);
+}
+
+.recap-trophy-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(23, 32, 51, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.recap-trophy-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--rc-gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.recap-trophy.is-yakitori .recap-trophy-icon svg {
+  stroke: var(--r-danger);
+}
+
+.recap-trophy-winner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.recap-trophy-name {
+  display: block;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 900;
+  color: var(--r-ink);
+  text-decoration: none;
+}
+
+.recap-trophy-name:hover {
+  text-decoration: underline;
+}
+
+.recap-trophy-sub {
+  margin: 3px 0 0;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+.recap-trophy-pending {
+  margin: 0;
+  color: var(--r-muted);
+  font-size: var(--fs-base);
+  font-weight: 700;
+}
+
+/* Records Strip */
+.recap-records-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0;
+  overflow: hidden;
+}
+
+.recap-record-cell {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 16px 20px;
+  border-left: 1px solid var(--r-line-soft);
+  min-width: 0;
+}
+
+.recap-record-cell:first-child {
+  border-left: 0;
+}
+
+.recap-record-kicker {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--r-muted);
+}
+
+.recap-record-num {
+  font-size: clamp(26px, 2.8vw, 34px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-ink);
+}
+
+.recap-record-num small {
+  margin-left: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--r-muted);
+}
+
+.recap-record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-xs);
+}
+
+.recap-record-meta a {
+  color: var(--r-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.recap-record-meta a:hover {
+  color: var(--r-brand-dark);
+  text-decoration: underline;
+}
+
+.recap-record-meta small {
+  color: var(--r-muted);
+}
+
+.recap-top3-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--r-line);
+  font-size: 11px;
+  color: var(--r-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-record-note {
+  margin: 0;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+}
+
+/* ==========================================================================
+   ACT 4 · 个人专属赛季战报 (Personal Season Wrapped)
+   ========================================================================== */
+.recap-personal-body {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.recap-personal-body.is-switching {
+  opacity: 0.4;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+.recap-poster-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.recap-skin-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface-sunken);
+  gap: 3px;
+}
+
+.recap-skin-pill {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.recap-skin-pill.is-active {
+  background: var(--r-surface);
+  color: var(--r-ink);
+  box-shadow: 0 1px 4px rgba(23, 32, 51, 0.1);
+}
+
+.recap-export-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.recap-personal-empty {
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.recap-personal-empty h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.recap-personal-empty p {
+  margin: 8px auto 18px;
+  max-width: 56ch;
+  color: var(--r-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+}
+
+.recap-quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.recap-quick-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--r-line);
+  border-radius: 999px;
+  background: var(--r-surface-sunken);
+  color: var(--r-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recap-quick-pick:hover {
+  border-color: var(--r-brand);
+  background: var(--r-brand-soft);
+}
+
+/* 4a · Personal Hero Banner */
+.recap-p-banner {
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px;
+  background:
+    radial-gradient(60% 90% at 96% 12%, rgba(15, 118, 110, 0.07), transparent 62%),
+    var(--r-surface);
+}
+
+.recap-p-banner-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.recap-p-id {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.recap-p-meta {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.recap-p-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.recap-rank-pill {
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: var(--r-ink);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-pct-pill {
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: var(--r-gold-soft);
+  color: var(--r-gold);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+.recap-p-name {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.recap-p-name a {
+  color: var(--r-ink);
+  text-decoration: none;
+}
+
+.recap-p-name a:hover {
+  color: var(--r-brand-dark);
+  text-decoration: underline;
+}
+
+.recap-p-quickstats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  margin: 0;
+  color: var(--r-muted);
+  font-size: var(--fs-sm);
+}
+
+.recap-p-quickstats b {
+  color: var(--r-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-p-total {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  padding: 12px 18px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface-sunken);
+}
+
+.recap-p-total-label,
+.recap-p-total-unit {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--r-muted);
+}
+
+.recap-p-total-val {
+  font-size: clamp(32px, 3.8vw, 46px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Placement Distribution Stacked Bar */
+.recap-place-bar-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.recap-place-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--r-surface-sunken);
+  gap: 2px;
+}
+
+.recap-place-seg {
+  display: block;
+  height: 100%;
+  transition: width 600ms var(--rc-ease);
+}
+
+.recap-place-seg.is-p1, .recap-place-legend i.is-p1 { background: #0f766e; }
+.recap-place-seg.is-p2, .recap-place-legend i.is-p2 { background: #3b82f6; }
+.recap-place-seg.is-p3, .recap-place-legend i.is-p3 { background: #94a3b8; }
+.recap-place-seg.is-p4, .recap-place-legend i.is-p4 { background: #c23a16; }
+
+.recap-place-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: var(--fs-xs);
+  color: var(--r-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-place-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recap-place-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.recap-place-legend b {
+  color: var(--r-ink);
+}
+
+/* Editorial Pull-Quote Verdict */
+.recap-verdict {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface-sunken);
+}
+
+.recap-verdict-mark {
+  font-family: Georgia, serif;
+  font-size: 38px;
+  line-height: 0.75;
+  color: var(--r-brand);
+  opacity: 0.65;
+  margin-top: 4px;
+}
+
+.recap-verdict p {
+  margin: 0;
+  color: var(--r-ink);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* 4b · 3 张 3D 麻将翻牌揭晓卡 */
+.recap-flip-section {
+  display: grid;
+  gap: 14px;
+}
+
+.recap-flip-all-btn {
+  min-height: 40px;
+  font-size: var(--fs-xs);
+}
+
+.recap-flip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.recap-flip-card {
+  perspective: 1100px;
+  min-height: 318px;
+  cursor: pointer;
+  outline: none;
+}
+
+.recap-flip-card:focus-visible .recap-flip-face {
+  outline: 2px solid var(--r-focus);
+  outline-offset: 2px;
+}
+
+.recap-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 318px;
+  transform-style: preserve-3d;
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 默认：无 JS 时直接展示正面，防止卡片被锁在背面 */
+html:not(.recap-js) .recap-flip-inner,
+.recap-flip-card.is-flipped .recap-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.recap-flip-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 麻将牌背面（立直雀牌质感） */
+.recap-flip-back {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.14), transparent 65%),
+    linear-gradient(155deg, #13534c 0%, #0d3d38 100%);
+  border-color: #0b332f;
+  color: #f6f1e6;
+  text-align: center;
+  box-shadow: inset 0 0 0 6px rgba(246, 241, 230, 0.14);
+}
+
+.recap-tile-corner {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  opacity: 0.72;
+}
+
+.recap-tile-emblem {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 102px;
+  border: 2px solid rgba(246, 241, 230, 0.45);
+  border-radius: 12px;
+  background: #fbfaf5;
+  color: #0f766e;
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 46px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22), inset 0 -4px 0 #e2dac9;
+}
+
+.recap-tile-emblem.is-red {
+  color: #c23a16;
+}
+
+.recap-flip-back strong {
+  font-size: var(--fs-base);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.recap-tile-tap {
+  padding: 4px 12px;
+  border: 1px solid rgba(246, 241, 230, 0.35);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+/* 麻将牌正面（数据揭晓面） */
+.recap-flip-front {
+  transform: rotateY(180deg);
+  background: var(--r-surface);
+  color: var(--r-ink);
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recap-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--r-muted);
+}
+
+.recap-tile-hint {
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.recap-hb-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: 4px auto;
+}
+
+.recap-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.recap-ring-track {
+  fill: none;
+  stroke: var(--r-line-soft);
+  stroke-width: 8;
+}
+
+.recap-ring-fill {
+  fill: none;
+  stroke: var(--r-brand);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 251.3;
+  stroke-dashoffset: 251.3;
+  transition: stroke-dashoffset 900ms var(--rc-ease) 220ms;
+}
+
+.recap-ring-fill.is-hb { stroke: #c23a16; }
+.recap-ring-fill.is-sim { stroke: var(--r-brand); }
+
+html:not(.recap-js) .recap-ring-fill,
+.recap-flip-card.is-flipped .recap-ring-fill {
+  stroke-dashoffset: calc(251.3 - (251.3 * var(--ring-pct, 0) / 100));
+}
+
+.recap-ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.recap-ring-center strong {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-ring-center small {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--r-muted);
+  letter-spacing: 0.08em;
+}
+
+.recap-tile-title {
+  margin: 0;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 850;
+  color: var(--r-ink);
+}
+
+.recap-tile-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.recap-tile-title a:hover {
+  color: var(--r-brand-dark);
+  text-decoration: underline;
+}
+
+.recap-tile-desc {
+  margin: 0;
+  text-align: center;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.recap-tile-kv {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--r-line-soft);
+  font-size: 12px;
+  color: var(--r-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-tile-kv b {
+  color: var(--r-ink);
+}
+
+.recap-tile-footnote {
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--r-muted);
+}
+
+.recap-tile-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--r-muted);
+  font-size: var(--fs-sm);
+}
+
+/* Seat Fate inside Tile 2 */
+.recap-seat-duel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.recap-seat-box {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid var(--r-line-soft);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface-sunken);
+  text-align: center;
+}
+
+.recap-seat-box.is-lucky {
+  border-color: var(--r-brand-line);
+  background: var(--r-brand-soft);
+}
+
+.recap-seat-box.is-cursed {
+  border-color: #f2ccc6;
+  background: var(--r-danger-soft);
+}
+
+.recap-seat-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--r-muted);
+}
+
+.recap-seat-box.is-lucky .recap-seat-badge { color: var(--r-brand-dark); }
+.recap-seat-box.is-cursed .recap-seat-badge { color: var(--r-danger); }
+
+.recap-seat-tile {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 52px;
+  border: 1px solid #d8cfc0;
+  border-radius: 7px;
+  background: #fffdf8;
+  box-shadow: 0 3px 0 #ddd4c3;
+  color: #172033;
+}
+
+.recap-seat-svg {
+  width: 24px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.recap-seat-box strong {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+.recap-seat-box small {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-ink-2);
+}
+
+.recap-seat-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--r-line-soft);
+}
+
+.recap-seat-mini {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-seat-mini span { color: var(--r-muted); font-weight: 700; }
+.recap-seat-mini b { color: var(--r-ink); font-size: 12px; }
+.recap-seat-mini small { color: var(--r-muted); font-size: 10px; }
+
+/* 4c · 个人积分过山车曲线 */
+.recap-curve-card {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+}
+
+.recap-curve-anchors-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recap-anchor-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-anchor-pill.is-peak {
+  background: var(--r-brand-soft);
+  color: var(--r-brand-dark);
+}
+
+.recap-anchor-pill.is-trough {
+  background: var(--r-danger-soft);
+  color: var(--r-danger);
+}
+
+.recap-curve-pin-bg {
+  fill: var(--r-ink);
+}
+
+.recap-curve-pin-bg.is-peak { fill: var(--rc-pos); }
+.recap-curve-pin-bg.is-trough { fill: var(--rc-neg); }
+
+.recap-curve-pin-text {
+  fill: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4d · 最爽的一天 vs 最痛的一天 */
+.recap-days-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.recap-day-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 20px;
+  height: 100%;
+}
+
+.recap-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.recap-day-kicker {
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--r-brand-dark);
+}
+
+.recap-day-card.is-worst .recap-day-kicker {
+  color: var(--r-danger);
+}
+
+.recap-day-date {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--r-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-day-score {
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-day-score small {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--r-muted);
+}
+
+.recap-day-meta {
+  margin: 0;
+  color: var(--r-muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-place-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.recap-pl-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-pl-chip.is-p1 { background: var(--r-brand-soft); color: var(--r-brand-dark); border: 1px solid var(--r-brand-line); }
+.recap-pl-chip.is-p2 { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.recap-pl-chip.is-p3 { background: var(--r-surface-sunken); color: var(--r-ink-2); border: 1px solid var(--r-line); }
+.recap-pl-chip.is-p4 { background: var(--r-danger-soft); color: var(--r-danger); border: 1px solid #f5c6c0; }
+
+/* 4e · 连击纪录 */
+.recap-streaks-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.recap-streak-tile {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+}
+
+.recap-streak-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--r-muted);
+}
+
+.recap-streak-tile strong {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-ink);
+}
+
+.recap-streak-tile.is-gold strong { color: var(--rc-gold); }
+.recap-streak-tile.is-pos strong { color: var(--rc-pos); }
+.recap-streak-tile.is-neg strong { color: var(--rc-neg); }
+
+.recap-streak-tile small {
+  font-size: 12px;
+  color: var(--r-muted);
+}
+
+/* 4f · 雷达图 + 4g · 人际关系图谱 */
+.recap-radar-rel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.recap-radar-card,
+.recap-rel-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 22px;
+  min-width: 0;
+  height: 100%;
+}
+
+.recap-radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--r-muted);
+}
+
+.recap-radar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recap-radar-legend i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.recap-radar-legend i.is-self { background: var(--r-brand); }
+.recap-radar-legend i.is-median { background: var(--r-danger); }
+
+.recap-radar-wrap {
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+}
+
+.recap-radar-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.recap-radar-grid {
+  fill: none;
+  stroke: var(--r-line);
+  stroke-width: 1;
+}
+
+.recap-radar-axis {
+  stroke: var(--r-line);
+  stroke-width: 1;
+}
+
+.recap-radar-median {
+  fill: none;
+  stroke: var(--r-danger);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  opacity: 0.85;
+}
+
+.recap-radar-data {
+  fill: rgba(15, 118, 110, 0.18);
+  stroke: var(--r-brand);
+  stroke-width: 2.4;
+}
+
+.recap-radar-node {
+  fill: var(--r-brand-dark);
+  stroke: var(--r-surface);
+  stroke-width: 1.5;
+}
+
+.recap-radar-bloom-group {
+  transition: transform 780ms cubic-bezier(0.22, 1.2, 0.36, 1), opacity 500ms ease;
+}
+
+html.recap-js .recap-radar-card:not(.is-bloomed) .recap-radar-bloom-group {
+  transform: scale(0.08);
+  opacity: 0;
+}
+
+.recap-radar-label {
+  fill: var(--r-ink-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recap-radar-label-val {
+  fill: var(--r-brand-dark);
+  font-size: 12px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-radar-note {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--r-muted);
+}
+
+/* Relationships */
+.recap-rel-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
+  align-content: stretch;
+}
+
+.recap-rel-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface-sunken);
+  min-width: 0;
+  height: 100%;
+}
+
+.recap-rel-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.recap-rel-role {
+  font-size: var(--fs-xs);
+  font-weight: 850;
+  color: var(--r-ink);
+}
+
+.recap-rel-top small {
+  font-size: 11px;
+  color: var(--r-muted);
+}
+
+.recap-rel-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.recap-rel-copy {
+  min-width: 0;
+}
+
+.recap-rel-copy a {
+  display: block;
+  color: var(--r-ink);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recap-rel-copy a:hover {
+  color: var(--r-brand-dark);
+  text-decoration: underline;
+}
+
+.recap-rel-copy small {
+  display: block;
+  margin-top: 2px;
+  color: var(--r-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Diverging center-out bar */
+.recap-diverge-wrap {
+  display: grid;
+  gap: 4px;
+}
+
+.recap-diverge-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(23, 32, 51, 0.08);
+  overflow: hidden;
+}
+
+.recap-diverge-mid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--r-ink);
+  opacity: 0.35;
+  z-index: 2;
+}
+
+.recap-diverge-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--bar-w, 0%);
+  transition: width 700ms var(--rc-ease);
+}
+
+.recap-diverge-bar.is-pos {
+  left: 50%;
+  background: var(--rc-pos);
+  border-radius: 0 999px 999px 0;
+}
+
+.recap-diverge-bar.is-neg {
+  right: 50%;
+  background: var(--rc-neg);
+  border-radius: 999px 0 0 999px;
+}
+
+.recap-diverge-val {
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 4h · Clutch Moments & Penalty Bill */
+.recap-extremes-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.recap-clutch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.recap-clutch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+.recap-clutch-kicker {
+  font-size: var(--fs-xs);
+  font-weight: 750;
+  color: var(--r-muted);
+}
+
+.recap-clutch-val {
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-ink);
+}
+
+.recap-clutch-val small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--r-muted);
+}
+
+.recap-clutch-desc {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--r-muted);
+  line-height: 1.45;
+}
+
+.recap-clutch-link {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--r-brand-dark);
+  text-decoration: none;
+}
+
+.recap-clutch-link:hover {
+  text-decoration: underline;
+}
+
+/* Penalty Bill Receipt */
+.recap-penalty-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 27px,
+      rgba(23, 32, 51, 0.03) 28px
+    ),
+    var(--r-surface);
+}
+
+.recap-receipt-head h3 {
+  margin: 4px 0 0;
+  font-size: var(--fs-lg);
+  font-weight: 850;
+}
+
+.recap-clean-stamp {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 18px 10px;
+}
+
+.recap-ink-stamp {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: 14px 22px;
+  border: 2.5px solid var(--r-brand-dark);
+  outline: 1px solid var(--r-brand-dark);
+  outline-offset: -6px;
+  border-radius: 10px;
+  color: var(--r-brand-dark);
+  background: rgba(15, 118, 110, 0.04);
+  transform: rotate(-4deg);
+  text-align: center;
+}
+
+.recap-ink-stamp span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.recap-ink-stamp strong {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+}
+
+.recap-ink-stamp small {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.recap-receipt-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.recap-receipt-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--r-line);
+  font-size: var(--fs-xs);
+}
+
+.recap-receipt-items a {
+  display: block;
+  color: var(--r-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.recap-receipt-items a:hover {
+  text-decoration: underline;
+}
+
+.recap-receipt-items small {
+  color: var(--r-muted);
+}
+
+.recap-receipt-total {
+  margin-top: auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 2px solid var(--r-ink);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+.recap-receipt-total strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   ACT 5 · 俱乐部副刊趣味榜 (Club Almanac Awards)
+   ========================================================================== */
+.recap-club-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.recap-club-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  min-width: 0;
+  transition: transform 200ms var(--rc-ease), border-color 200ms ease;
+}
+
+.recap-club-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--r-brand-line);
+}
+
+.recap-club-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--r-muted);
+}
+
+.recap-club-card h3 {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 850;
+  color: var(--r-ink);
+}
+
+.recap-club-stat {
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--r-ink);
+}
+
+.recap-club-stat small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--r-muted);
+}
+
+.recap-club-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--r-line-soft);
+  min-width: 0;
+}
+
+.recap-club-who > div {
+  min-width: 0;
+}
+
+.recap-club-who > div a,
+.recap-club-who > div strong {
+  display: block;
+  color: var(--r-ink);
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recap-club-who > div a:hover {
+  color: var(--r-brand-dark);
+  text-decoration: underline;
+}
+
+.recap-club-who small {
+  display: block;
+  color: var(--r-muted);
+  font-size: 11.5px;
+}
+
+.recap-club-detail {
+  margin: 0;
+  color: var(--r-ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.recap-club-link {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--r-line-soft);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--r-brand-dark);
+  text-decoration: none;
+}
+
+.recap-club-link:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   SHARE POSTER MODAL DIALOG
+   ========================================================================== */
+.recap-poster-dialog {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius-lg);
+  background: var(--r-surface);
+  color: var(--r-ink);
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.35);
+  overflow: auto;
+}
+
+.recap-poster-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.recap-poster-modal-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 22px;
+}
+
+.recap-poster-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recap-poster-modal-head h2 {
+  margin: 4px 0 0;
+  font-size: var(--fs-lg);
+}
+
+.recap-poster-close {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--r-line);
+  border-radius: 999px;
+  background: var(--r-surface-sunken);
+  color: var(--r-ink);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.recap-poster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.recap-poster-preview-wrap {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 12px;
+  border: 1px solid var(--r-line-soft);
+  border-radius: var(--r-radius-sm);
+  background: var(--r-surface-sunken);
+}
+
+.recap-poster-preview-img {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
+}
+
+.recap-poster-tip {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--r-muted);
+  text-align: center;
+}
+
+/* ==========================================================================
+   TOURNAMENT PRESS THEME OVERRIDES (html[data-theme="press"])
+   新闻纸 #f2ecdf · 墨黑 #16130f · 朱红 #c23a16 · 0px 直角硬线 · 报刊特刊排版
+   ========================================================================== */
+html[data-theme="press"] .recap-page {
+  --rc-pos: var(--p-ink);
+  --rc-pos-soft: var(--p-paper-3);
+  --rc-neg: var(--p-red);
+  --rc-neg-soft: var(--p-red-soft);
+  --rc-gold: var(--p-red);
+  --rc-gold-soft: var(--p-paper-3);
+  --rc-s0: #16130f;
+  --rc-s1: #c23a16;
+  --rc-s2: #5b4b3a;
+  --rc-s3: #2c4a52;
+  --rc-s4: #c23a16;
+  gap: 32px;
+}
+
+html[data-theme="press"] .recap-page h1,
+html[data-theme="press"] .recap-page h2,
+html[data-theme="press"] .recap-page h3,
+html[data-theme="press"] .recap-page h4 {
+  font-family: var(--p-song);
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .recap-page .recap-masthead {
+  padding: 24px 0 22px;
+  border: 0;
+  border-top: 3px solid var(--p-rule-strong);
+  border-bottom: 2px solid var(--p-rule-strong);
+  border-radius: 0;
+  background: var(--p-paper);
+}
+
+html[data-theme="press"] .recap-page .recap-masthead-meta {
+  font-family: var(--p-mono);
+  border-bottom: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .recap-page .recap-hero-title-main {
+  font-family: var(--p-cond);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+html[data-theme="press"] .recap-page .recap-hero-title-sub {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .recap-page .recap-seal-ring {
+  border-radius: 2px;
+  border-color: var(--p-red);
+  outline-color: var(--p-red);
+  background: transparent;
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .recap-page .recap-seal.is-live .recap-seal-ring {
+  border-color: var(--p-ink);
+  outline-color: var(--p-ink);
+  color: var(--p-ink);
+}
+
+html[data-theme="press"] .recap-page .recap-kpi-ribbon {
+  gap: 0;
+  border-top: 1px solid var(--p-rule-strong);
+  border-bottom: 1px solid var(--p-rule);
+  padding-top: 0;
+}
+
+html[data-theme="press"] .recap-page .recap-kpi {
+  border: 0;
+  border-left: 1px solid var(--p-rule);
+  border-radius: 0;
+  background: transparent;
+  padding: 14px 16px;
+}
+
+html[data-theme="press"] .recap-page .recap-kpi:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+html[data-theme="press"] .recap-page .recap-kpi dd {
+  font-family: var(--p-cond);
+}
+
+html[data-theme="press"] .recap-page .recap-switcher {
+  border: 1px solid var(--p-rule-strong);
+  border-top-width: 2px;
+  border-radius: 0;
+  background: var(--p-paper-2);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .recap-page .recap-switcher-badge {
+  border-radius: 0;
+  background: var(--p-red);
+  color: var(--p-red-ink);
+  font-family: var(--p-mono);
+}
+
+html[data-theme="press"] .recap-page .recap-pill-btn,
+html[data-theme="press"] .recap-page .recap-select-wrap select,
+html[data-theme="press"] .recap-page .recap-skin-toggle,
+html[data-theme="press"] .recap-page .recap-skin-pill,
+html[data-theme="press"] .recap-page .recap-meta-chip,
+html[data-theme="press"] .recap-page .recap-race-chip,
+html[data-theme="press"] .recap-page .recap-avatar,
+html[data-theme="press"] .recap-page .recap-pl-chip,
+html[data-theme="press"] .recap-page .recap-rank-pill,
+html[data-theme="press"] .recap-page .recap-pct-pill,
+html[data-theme="press"] .recap-page .recap-anchor-pill,
+html[data-theme="press"] .recap-page .recap-quick-pick,
+html[data-theme="press"] .recap-page .recap-inline-pick {
+  border-radius: 0;
+}
+
+html[data-theme="press"] .recap-page .recap-pill-btn.is-poster {
+  background: var(--p-red);
+  border-color: var(--p-red);
+  color: var(--p-red-ink);
+}
+
+html[data-theme="press"] .recap-page .recap-pill-btn.is-me {
+  background: var(--p-ink);
+  border-color: var(--p-ink);
+  color: var(--p-paper);
+}
+
+html[data-theme="press"] .recap-page .panel,
+html[data-theme="press"] .recap-page .recap-trophy,
+html[data-theme="press"] .recap-page .recap-flip-face,
+html[data-theme="press"] .recap-page .recap-rel-card,
+html[data-theme="press"] .recap-page .recap-seat-box,
+html[data-theme="press"] .recap-page .recap-chart-stage,
+html[data-theme="press"] .recap-page .recap-curve-stage,
+html[data-theme="press"] .recap-page .recap-p-total,
+html[data-theme="press"] .recap-page .recap-verdict,
+html[data-theme="press"] .recap-page .recap-poster-dialog {
+  border-radius: 0;
+  box-shadow: none;
+  border-color: var(--p-rule);
+}
+
+html[data-theme="press"] .recap-page .recap-podium-card.is-rank-1 {
+  border-color: var(--p-rule-strong);
+  background: var(--p-paper-2);
+}
+
+html[data-theme="press"] .recap-page .recap-podium-card.is-focused {
+  border-color: var(--p-red);
+  box-shadow: inset 0 0 0 1px var(--p-red);
+}
+
+html[data-theme="press"] .recap-page .recap-trophy.is-champion {
+  background: var(--p-paper-2);
+  border: 2px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .recap-page .recap-trophy.is-yakitori {
+  background: var(--p-paper-3);
+  border: 2px solid var(--p-red);
+}
+
+html[data-theme="press"] .recap-page .recap-trophy-icon {
+  border-radius: 0;
+  border-color: var(--p-rule-strong);
+  background: var(--p-paper);
+}
+
+html[data-theme="press"] .recap-page .recap-flip-back {
+  background: var(--p-ink);
+  border-color: var(--p-ink);
+  color: var(--p-paper);
+  box-shadow: inset 0 0 0 6px rgba(242, 236, 223, 0.16);
+}
+
+html[data-theme="press"] .recap-page .recap-tile-emblem {
+  border-radius: 2px;
+  background: var(--p-paper);
+  color: var(--p-ink);
+  border-color: var(--p-paper-line);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .recap-page .recap-tile-emblem.is-red {
+  color: var(--p-red);
+}
+
+html[data-theme="press"] .recap-page .recap-flip-front {
+  background: var(--p-paper-2);
+  border: 1px solid var(--p-rule-strong);
+}
+
+html[data-theme="press"] .recap-page .recap-seat-tile {
+  border-radius: 2px;
+  border-color: var(--p-rule-strong);
+  background: var(--p-paper);
+  box-shadow: none;
+}
+
+html[data-theme="press"] .recap-page .recap-ring-fill.is-sim,
+html[data-theme="press"] .recap-page .recap-ring-fill.is-hb {
+  stroke: var(--p-red);
+}
+
+html[data-theme="press"] .recap-page .recap-radar-data {
+  fill: rgba(194, 58, 22, 0.16);
+  stroke: var(--p-red);
+}
+
+html[data-theme="press"] .recap-page .recap-radar-node {
+  fill: var(--p-red);
+}
+
+html[data-theme="press"] .recap-page .recap-radar-median {
+  stroke: var(--p-ink);
+}
+
+html[data-theme="press"] .recap-page .recap-radar-legend i.is-self { background: var(--p-red); }
+html[data-theme="press"] .recap-page .recap-radar-legend i.is-median { background: var(--p-ink); }
+
+html[data-theme="press"] .recap-page .recap-place-bar {
+  border-radius: 0;
+}
+
+html[data-theme="press"] .recap-page .recap-place-seg.is-p1,
+html[data-theme="press"] .recap-page .recap-place-legend i.is-p1 { background: var(--p-ink); }
+html[data-theme="press"] .recap-page .recap-place-seg.is-p2,
+html[data-theme="press"] .recap-page .recap-place-legend i.is-p2 { background: #6b5e4c; }
+html[data-theme="press"] .recap-page .recap-place-seg.is-p3,
+html[data-theme="press"] .recap-page .recap-place-legend i.is-p3 { background: #b5a892; }
+html[data-theme="press"] .recap-page .recap-place-seg.is-p4,
+html[data-theme="press"] .recap-page .recap-place-legend i.is-p4 { background: var(--p-red); }
+
+html[data-theme="press"] .recap-page .recap-ink-stamp {
+  border-radius: 2px;
+  border-color: var(--p-red);
+  outline-color: var(--p-red);
+  color: var(--p-red);
+  background: transparent;
+}
+
+html[data-theme="press"] .recap-page .recap-diverge-track,
+html[data-theme="press"] .recap-page .recap-diverge-bar {
+  border-radius: 0;
+}
+
+/* ==========================================================================
+   RESPONSIVE (1100px / 960px / 680px / 390px)
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .recap-podium-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recap-flip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recap-radar-rel-grid,
+  .recap-extremes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .recap-club-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .recap-masthead-main {
+    grid-template-columns: 1fr;
+  }
+
+  .recap-masthead-aside {
+    justify-items: start;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    width: 100%;
+  }
+
+  .recap-season-picker {
+    max-width: none;
+  }
+
+  .recap-season-picker label {
+    text-align: left;
+  }
+
+  .recap-kpi-ribbon {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .recap-switcher {
+    top: 6px;
+  }
+
+  .recap-streaks-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .recap-page {
+    gap: 20px;
+  }
+
+  .recap-masthead {
+    padding: 18px 16px;
+  }
+
+  .recap-masthead-aside {
+    grid-template-columns: 1fr;
+  }
+
+  .recap-kpi-ribbon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-theme="press"] .recap-page .recap-kpi {
+    border-left: 0;
+    border-top: 1px solid var(--p-rule);
+    padding: 12px 6px;
+  }
+
+  .recap-switcher {
+    position: static;
+    padding: 12px;
+  }
+
+  .recap-switcher-actions {
+    width: 100%;
+  }
+
+  .recap-switcher-actions .recap-pill-btn {
+    flex: 1 1 auto;
+  }
+
+  .recap-race-act,
+  .recap-p-banner,
+  .recap-curve-card,
+  .recap-radar-card,
+  .recap-rel-panel {
+    padding: 16px 14px;
+  }
+
+  .recap-podium-grid,
+  .recap-trophies-grid,
+  .recap-records-strip,
+  .recap-flip-grid,
+  .recap-days-grid,
+  .recap-rel-grid,
+  .recap-clutch-grid,
+  .recap-club-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .recap-record-cell {
+    border-left: 0;
+    border-top: 1px solid var(--r-line-soft);
+  }
+
+  .recap-record-cell:first-child {
+    border-top: 0;
+  }
+
+  .recap-p-id {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .recap-p-total {
+    width: 100%;
+    justify-items: start;
+  }
+
+  .recap-flip-card,
+  .recap-flip-inner {
+    min-height: 306px;
+  }
+
+  .recap-chart-stage,
+  .recap-curve-stage {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .recap-race-svg {
+    min-width: 580px;
+  }
+
+  .recap-curve-svg {
+    min-width: 540px;
+  }
+
+  .recap-poster-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .recap-skin-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recap-poster-toolbar .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   REDUCED MOTION & PRINT
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html.recap-js .recap-page [data-reveal],
+  html.recap-js .recap-page [data-reveal-item] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .recap-seal.is-archived.is-stamped,
+  .recap-live-pulse,
+  .recap-trophy.is-champion.is-celebrating .recap-trophy-sheen,
+  .recap-trophy.is-yakitori.is-wobbling .recap-trophy-icon {
+    animation: none;
+  }
+
+  .recap-flip-inner {
+    transform: rotateY(180deg);
+    transition: none;
+  }
+
+  .recap-ring-fill {
+    transition: none;
+    stroke-dashoffset: calc(251.3 - (251.3 * var(--ring-pct, 0) / 100));
+  }
+
+  html.recap-js .recap-radar-card .recap-radar-bloom-group {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+}
+
+@media print {
+  .recap-switcher,
+  .recap-poster-controls,
+  .recap-replay-btn,
+  .recap-flip-all-btn,
+  .recap-inline-pick,
+  .recap-confetti-canvas {
+    display: none;
+  }
+
+  .recap-flip-inner {
+    transform: rotateY(180deg);
+  }
+
+  .recap-page [data-reveal],
+  .recap-page [data-reveal-item] {
+    opacity: 1;
+    transform: none;
+  }
+}

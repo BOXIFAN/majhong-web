@@ -14,11 +14,12 @@
           <span>{{ t('rules.meta_archived' if season.status != 'active' else 'rules.meta', version=season.version, date=season.start_date) }}</span>
         </p>
       </div>
-      {% if current_user and current_user.role == 'super_admin' %}
-        <div class="rules-hero__actions">
+      <div class="rules-hero__actions">
+        <a class="secondary-button" href="/seasons/{{ season.id }}/recap">{{ t('nav.recap') if t('nav.recap') != 'nav.recap' else ('Season Almanac' if locale == 'en' else '赛季总刊') }} →</a>
+        {% if current_user and current_user.role == 'super_admin' %}
           <a class="button" href="{{ url_for('season_edit', season_id=season.id) }}">{{ t('season.edit_rules') }}</a>
-        </div>
-      {% endif %}
+        {% endif %}
+      </div>
     </div>
 
     {% if key_facts %}

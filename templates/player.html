@@ -37,6 +37,8 @@
         </span>
         <noscript><button class="secondary-button" type="submit">{{ t('player.range_apply') }}</button></noscript>
       </form>
+      {% set recap_href = ('/seasons/' ~ range_key ~ '/recap?player_id=' ~ user.id) if (range_key and range_key != 'all') else ('/recap?player_id=' ~ user.id) %}
+      <a class="secondary-button" href="{{ recap_href }}">{{ t('recap.player_cta') if t('recap.player_cta') != 'recap.player_cta' else ('Season Recap' if locale == 'en' else '赛季战报') }} →</a>
       {% if current_user and current_user.id == user.id %}
         <div class="theme-switch player-theme-switch" aria-label="{{ t('theme.switch') }}">
           <a class="{{ 'active' if theme == 'default' else '' }}" href="{{ theme_switch_url('default') }}"{% if theme == 'default' %} aria-current="true"{% endif %}>{{ t('theme.name_default') }}</a>

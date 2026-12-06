@@ -18,7 +18,7 @@ from brml.avatars import (
     save_uploaded_avatar,
     update_preset_avatar,
 )
-from brml.db import active_users, execute, get_db, query_all, query_one
+from brml.db import active_users, execute, query_all, query_one, transaction
 from brml.finance import fetch_transactions, member_income_stats, summary
 from brml.theme import resolve_theme
 from brml.i18n import SUPPORTED_LOCALES, translate
@@ -164,25 +164,24 @@ def register_routes(app) -> None:
                     errors["invite_code"] = "auth2.err_invite_invalid"
 
             if not errors and invite:
-                db = get_db()
-                cur = db.execute(
-                    """
-                    insert into users (display_name, email, password_hash, role, created_at)
-                    values (?, ?, ?, ?, ?)
-                    """,
-                    (
-                        display_name,
-                        email,
-                        generate_password_hash(password, method="pbkdf2:sha256"),
-                        invite["role"],
-                        now(),
-                    ),
-                )
-                db.execute(
-                    "update invite_codes set used_by = ?, used_at = ? where id = ?",
-                    (cur.lastrowid, now(), invite["id"]),
-                )
-                db.commit()
+                with transaction() as db:
+                    cur = db.execute(
+                        """
+                        insert into users (display_name, email, password_hash, role, created_at)
+                        values (?, ?, ?, ?, ?)
+                        """,
+                        (
+                            display_name,
+                            email,
+                            generate_password_hash(password, method="pbkdf2:sha256"),
+                            invite["role"],
+                            now(),
+                        ),
+                    )
+                    db.execute(
+                        "update invite_codes set used_by = ?, used_at = ? where id = ?",
+                        (cur.lastrowid, now(), invite["id"]),
+                    )
                 flash(translate("flash.register_success"), "success")
                 return redirect(_login_url(next_url))
             # 失败时保留已填内容（密码除外），错误逐字段显示在输入框下方。

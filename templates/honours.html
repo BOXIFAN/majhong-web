@@ -49,6 +49,9 @@
           </span>
         </form>
       {% endif %}
+      {% if selected %}
+        <a class="secondary-button" href="/seasons/{{ selected.season.id }}/recap">{{ t('nav.recap') if t('nav.recap') != 'nav.recap' else ('Season Almanac' if locale == 'en' else '赛季总刊') }} →</a>
+      {% endif %}
       {% if current_user and current_user.role == 'super_admin' %}
         <a class="secondary-button" href="{{ url_for('honours_admin') }}">{{ t('honours.manage') }}</a>
       {% endif %}

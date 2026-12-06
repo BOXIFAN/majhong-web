@@ -19,8 +19,6 @@ ROLE_LABELS = {
     },
 }
 
-ROLES = ROLE_LABELS["zh"]
-
 TRANSLATIONS = {
     "zh": {
         "language.switch": "切换语言",

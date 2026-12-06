@@ -17,9 +17,14 @@
           </p>
         {% endif %}
       </div>
-      {% if current_user and current_user.role == 'super_admin' %}
+      {% if active_season or (current_user and current_user.role == 'super_admin') %}
         <div class="rules-hero__actions">
-          <a class="button" href="{{ url_for('season_new') }}">{{ t('rules.new_season') }}</a>
+          {% if active_season %}
+            <a class="secondary-button" href="/seasons/{{ active_season.id }}/recap">{{ t('nav.recap') if t('nav.recap') != 'nav.recap' else ('Season Almanac' if locale == 'en' else '赛季总刊') }} →</a>
+          {% endif %}
+          {% if current_user and current_user.role == 'super_admin' %}
+            <a class="button" href="{{ url_for('season_new') }}">{{ t('rules.new_season') }}</a>
+          {% endif %}
         </div>
       {% endif %}
     </div>

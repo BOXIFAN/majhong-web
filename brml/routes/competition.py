@@ -19,7 +19,7 @@ from brml.analytics import (
     season_radar_median,
 )
 from brml.auth import role_required
-from brml.db import get_db, query_all, query_one
+from brml.db import query_all, query_one, transaction
 from brml.i18n import get_locale, translate
 from brml.match_service import (
     create_match_from_form,
@@ -223,11 +223,10 @@ def register_routes(app) -> None:
             flash(translate("flash.match_delete_missing"), "error")
             return redirect(url_for("index"))
 
-        db = get_db()
-        db.execute("delete from penalties where match_id = ?", (match_id,))
-        db.execute("delete from match_entries where match_id = ?", (match_id,))
-        db.execute("delete from matches where id = ?", (match_id,))
-        db.commit()
+        with transaction() as db:
+            db.execute("delete from penalties where match_id = ?", (match_id,))
+            db.execute("delete from match_entries where match_id = ?", (match_id,))
+            db.execute("delete from matches where id = ?", (match_id,))
         flash(translate("flash.match_deleted"), "success")
         return redirect(url_for("leaderboard", season_id=match["season_id"]))
 

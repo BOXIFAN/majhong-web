@@ -172,8 +172,7 @@ def register_routes(app) -> None:
             if error:
                 flash(error, "error")
             else:
-                db = get_db()
-                db.execute(
+                execute(
                     """
                     update transactions
                     set kind = ?, category = ?, description = ?, amount = ?,
@@ -183,7 +182,6 @@ def register_routes(app) -> None:
                     (kind, category, description, amount,
                      user_id if kind == "income" else None, occurred_at, transaction_id),
                 )
-                db.commit()
                 flash(translate("finance.updated"), "success")
                 return redirect(url_for("admin_users", tab="finance"))
         return render_template(
